@@ -55,7 +55,25 @@ Each build gets playtested before the next. The rules engine (`property-engine.j
 - Reference: reviews of the 2009 EA iPhone game describe the board on a table in a small furnished room with swipe-to-zoom. Same idea here.
 
 ## Build order (unchanged)
-1. Board + UI shell (SVG board with names/prices, owner color bars, bottom bar, landing pop-up with buy confirmation, setup screen with token + color).
+1. ✅ **Done Nov 30 2026.** Board + UI shell (SVG board with names/prices, owner color bars, bottom bar, landing pop-up with buy confirmation, setup screen with token + color).
 2. Trade + Manage (tap-the-mini-board trade screen; zoom/pan Manage view with deeds, mortgage, building).
 3. Camera + dice (tilt, zoom to tumbling dice, follow the token, ease back).
 4. Maps: Space → Cozy living room → Underwater (→ optional photo map).
+
+## Build 1 notes (Nov 30 2026)
+- Board is an SVG drawn by `buildBoard()` in `property.html`: corners 200 units, spaces 100 × 200. In portrait it stretches taller
+  (`BH` up to 1950 units, side spaces `SH` tall) to use the phone's spare height; `layoutBoard()` sizes it on load/resize.
+  Static layer (cells, names, icons, color bands) is drawn once and names are shrunk to fit with `getComputedTextLength`;
+  the dynamic layer (owner bars, houses, price/rent, mortgage stripes, highlight) redraws on each render.
+- Reading the board: color band on the inner edge = set; unowned spaces show the price; owned spaces get an owner-color bar on the
+  outer edge and show the rent they charge now; stripes = mortgaged. Tokens sit toward the inner edge so the price/rent stays visible.
+- Bottom bar: Roll (becomes End turn / Pay / Decide / Bid / Results), Trade, Manage, Settings. A context line above it holds
+  extra buttons (Pay $50 / free card at the Vet, Bankrupt).
+- Landing pop-up is a sheet (moves to the top when the space is low on screen): Buy → "Buy X? You'll have $Y left" → Yes / Not yet;
+  Pass (auction); Deed / Trade / Manage / Settings. ✕ or tapping the board hides it; the Decide button brings it back. Auctions and
+  cat offers use the same sheet style.
+- Setup screen is full-screen: token (paw, fish, yarn, mouse toy, bell, food bowl, drawn as inline SVG) and color (8 choices,
+  saved in `prop-me`); cats get the remaining colors. Old saves without a token get the paw.
+- Settings: resume, house rules (read-only), speed, smack talk, dark mode, history, how to play, stats, quit to main menu
+  (the game stays saved and can be continued).
+- Tested at 390×844 and 375×667, light and dark, with automated full games (rounds and last-one-standing, all house rules on).
