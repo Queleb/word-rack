@@ -51,7 +51,10 @@ Only redraw what moves, pause when the app is hidden, keep effects simple, and a
 All visuals are drawn in code (shapes, CSS, SVG); no outside art or assets.
 
 ## Working on this project
-This chat got very long. For big new pieces of work, starting a fresh chat is fine: attach this repository and point it at NOTES.md (and PURRPERTY-PLAN.md).
+Development happens in Claude chats with this GitHub repo attached (Claude commits and pushes directly to `main`).
+The first chat (Nov 2026) built everything up to the Purrperty house rules; it got very long, so new work continues in fresh chats.
+A fresh chat should: attach `Queleb/word-rack`, read this file and `PURRPERTY-PLAN.md`, test changes in a phone-sized headless browser,
+keep the offline cache list in `sw.js` updated (bump `CACHE`), and push to `main`.
 
 ## How updates are delivered
 GitHub is connected to Claude (Nov 2026), so Claude commits and pushes updates straight to `main`; GitHub Pages redeploys within a minute or two.

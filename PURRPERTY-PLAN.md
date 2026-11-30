@@ -39,7 +39,23 @@ Everything stays original (cat theme, our own art drawn in code); nothing is cop
 
 Each build gets playtested before the next. The rules engine (`property-engine.js`) and the cats' strategy carry over unchanged.
 
-## Open questions for the owner
-- Token choices: cat-themed objects (paw, fish, yarn, mouse, bell, food bowl)? Or your own cat's photo as your token?
-- Landscape (like the reference) or portrait (like everything else in the app)? Portrait is recommended for one-handed phone play.
-- Which second map: cozy living room, backyard, or one of your own photos?
+## Decisions (Nov 30 2026)
+- **Your token:** choose from cat-themed objects (paw, fish, yarn ball, mouse toy, bell, food bowl…). Cats keep their photo tokens.
+- **Orientation:** portrait first. Landscape maybe later.
+- **Maps, in order:**
+  1. **Space station** (owner's childhood favorite, and the most forgiving to draw): a round table in a dark room ringed with big windows;
+     starfield painted once to a canvas with a very slow twinkle, Earth + Moon in one window (gradients, no textures), a few glowing panels.
+  2. **Cozy living room**, illustrated in code (not photos): wood floor + rug, couch, armchair, door, a plant or two, framed paintings,
+     warm lamp light. Flat, stylized look, seen from the same fixed angle as the camera tilt.
+  3. **Underwater**: sandy floor, kelp, coral, light rays as soft gradients, a few slow bubbles/fish. Keep motion minimal (heat).
+  - Later, optional: **photo map** from one picture of the owner's real coffee table taken straight down. No scanning; wall photos etc.
+    don't matter because only the table surface is used.
+- How a map works: the board always sits on a table at the center; the room is an illustration around it, drawn to match the camera's tilt.
+  When the camera zooms or pans, the room moves with the table, so it feels like one scene.
+- Reference: reviews of the 2009 EA iPhone game describe the board on a table in a small furnished room with swipe-to-zoom. Same idea here.
+
+## Build order (unchanged)
+1. Board + UI shell (SVG board with names/prices, owner color bars, bottom bar, landing pop-up with buy confirmation, setup screen with token + color).
+2. Trade + Manage (tap-the-mini-board trade screen; zoom/pan Manage view with deeds, mortgage, building).
+3. Camera + dice (tilt, zoom to tumbling dice, follow the token, ease back).
+4. Maps: Space → Cozy living room → Underwater (→ optional photo map).
