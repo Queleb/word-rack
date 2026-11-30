@@ -17,11 +17,11 @@ Opponents and personalities throughout the games. Photos are `cat-*.jpg`; lines 
 | File | Game | Notes |
 |---|---|---|
 | `index.html` | Game menu | Shows "In progress" badges, dark mode toggle |
-| `wordrack.html` | Word Rack (Scrabble-style) | ENABLE dictionary from GitHub (or `enable1.txt` if added here), `words.txt` fallback. 1–3 cat opponents, hints 5/3/1/0 by difficulty, smack talk, free swap when stuck |
+| `wordrack.html` | Word Rack (Scrabble-style) | ENABLE dictionary from GitHub (or `enable1.txt` if added here), `words.txt` fallback. 1–3 cat opponents, hints 5/3/1/0 by difficulty, smack talk, free swap when stuck. Fair draws: while the bag has 14+ tiles, racks with >4 vowels, no vowels/consonants or triples are quietly redrawn (same for cats). Avg 4-player scores Easy/Med/Hard/Expert ≈ 60/105/161/239 (Nov 30 rebalance). |
 | `hearts.html` | Hearts | 3 random cats, Mixed difficulty, Expert uses look-ahead (card counting), game speed setting |
 | `sudoku.html` | Sudoku | 4 difficulties, notes, 3 hints, 3 mistakes, timer, score |
 | `chess.html` + `chess-engine.js` | Chess | Cat tied to difficulty, engine runs in a background worker, rules verified with perft |
-| `property.html` + `property-engine.js` | Purrperty (Monopoly-style) | Cat-themed board, 1–3 cats, 3 game lengths (last standing capped at round 80, rounds, net worth target). Trading both ways, auctions, mortgages, Vet's Office = jail. Expert (Mojito) uses look-ahead with identical dice per option; beats Hard ~78% 1v1. First build Nov 2026: expect playtest tweaks. |
+| `property.html` + `property-engine.js` | Purrperty (Monopoly-style). House rules (Nov 30): auctions on/off, Nap Spot jackpot, double pay for landing on Breakfast Time, limited 32 houses / 12 hotels. **Big v2 overhaul planned: see `PURRPERTY-PLAN.md`.** | Cat-themed board, 1–3 cats, 3 game lengths (last standing capped at round 80, rounds, net worth target). Trading both ways, auctions, mortgages, Vet's Office = jail. Expert (Mojito) uses look-ahead with identical dice per option; beats Hard ~78% 1v1. First build Nov 2026: expect playtest tweaks. |
 | `dice.html` + `dice-ai.js` | Dice Duel (Yahtzee-style) | 1v1 vs a cat, campaign = beat all 4 cats in a row, game speed setting. House rule: extra 5-of-a-kinds can go in any box (wild for Full House/straights), +100 each. Dice sort low to high after each roll. |
 
 Shared: `cats.js` (names, pronouns, win/lose/draw lines, table talk), `sw.js` (offline cache: bump `CACHE` and add new files to `FILES` whenever files change), `manifest.webmanifest` (app name "Glorg's Games").
@@ -43,11 +43,15 @@ Not all of these will be built. Suggested order first.
 | 8 | Lane defense (Plants vs. Zombies) | Medium–hard | Content-heavy (many unit types) to stay interesting. |
 | 9 | Endless runner | Medium | 2D side-scroller (Jetpack Joyride / Monster Dash) only, not 3D. Most constant animation, so hardest to keep cool. |
 | 10 | Flick home run | Hardest to get right | Feel depends on lots of tuning; expect many playtest rounds. |
+| 12 | Mahjong tile matching (solitaire) | Easy–medium | Requested Nov 30, next new game after the Purrperty overhaul is scoped. Free tiles = nothing on top + an open left or right side; match identical pairs; any Flower matches any Flower, any Season any Season; clear the board to win. Tiles drawn in SVG (Unicode mahjong glyphs don't render reliably on iPhone). Ideas: cat-themed suits or cat bonus tiles, a "shuffle" and hint, guaranteed-solvable layouts. |
 | 11 | Poker | Medium | Two modes: standard Texas Hold'em vs the cats (betting, bluffing cat personalities), plus a simplified quick mode in the style of the New Super Mario Bros. DS dealer minigame (one draw/hold round, hand vs the dealer, betting a stack of coins). Turn-based, so light on battery. Suggested idea added Nov 2026. |
 
 **Real-time games (4–10) must stay cool:** the whole project started because a Flash site overheated the phone.
 Only redraw what moves, pause when the app is hidden, keep effects simple, and avoid always-running animation loops on menus.
 All visuals are drawn in code (shapes, CSS, SVG); no outside art or assets.
+
+## Working on this project
+This chat got very long. For big new pieces of work, starting a fresh chat is fine: attach this repository and point it at NOTES.md (and PURRPERTY-PLAN.md).
 
 ## How updates are delivered
 GitHub is connected to Claude (Nov 2026), so Claude commits and pushes updates straight to `main`; GitHub Pages redeploys within a minute or two.

@@ -253,16 +253,31 @@ function newGame(numCpu, level){
   save(); render(); setMsg("Your turn. Tap a tile, then tap a square."); setTimeout(checkStuck,400);
 }
 const isVowel=l=>"AEIOU?".includes(l);
+// How awkward a rack is: 0 = fine. Too many/few vowels or three of the same letter is awkward.
+function rackBadness(r){
+  const real=r.filter(l=>l!=="?"), v=real.filter(l=>"AEIOU".includes(l)).length, c=real.length-v;
+  let bad=0;
+  if (v===0) bad+=10; if (v>4) bad+=10*(v-4); if (c===0) bad+=10;
+  const n={}; for (const l of real) n[l]=(n[l]||0)+1;
+  for (const l in n) if (n[l]>=3) bad+=6*(n[l]-2);
+  return bad;
+}
+// Refill the rack. While the bag still has plenty of tiles (14+), quietly redraw awkward racks
+// (more than 4 vowels, no vowels/consonants, triples) — same rule for everyone. Late game is fully random.
 function draw(p){
-  // Refill the rack, but never leave a rack with no vowels or no consonants while the bag can fix it.
   const start=p.rack.length;
-  for (let attempt=0; attempt<8; attempt++){
+  if (start>=7 || !S.bag.length) return;
+  const fair = S.bag.length>=14;
+  let best=null, bestBad=1e9;
+  for (let attempt=0; attempt<(fair?12:1); attempt++){
     while (p.rack.length<7 && S.bag.length) p.rack.push(S.bag.pop());
-    const v=p.rack.filter(isVowel).length;
-    const balanced = v>0 && v<p.rack.length;
-    if (balanced || p.rack.length<7 || S.bag.length<7 || p.rack.length===start) return;
+    const bad=rackBadness(p.rack);
+    if (bad===0 || !fair) return;
+    if (bad<bestBad){ bestBad=bad; best=p.rack.slice(start); }
     S.bag.push(...p.rack.splice(start)); shuffle(S.bag);
   }
+  // keep the least awkward draw we saw
+  for (const l of best){ const i=S.bag.lastIndexOf(l); S.bag.splice(i,1); p.rack.push(l); }
 }
 const rackSum = r => r.reduce((s,l)=>s+VAL[l],0);
 
@@ -419,7 +434,13 @@ function chooseMove(moves, rack, level){
     if (!pool.length) pool=moves;
     return pool[rnd(pool.length)];
   }
-  if (level===2) return moves[rnd(Math.min(2,moves.length))];
+  if (level===2){
+    // Hard: a strong player, but not the best possible move every time (Expert does that)
+    if (Math.random()<0.12) return moves[0];
+    let pool=moves.filter(m=>m.score>=best*0.5 && m.score<=best*0.8);
+    if (!pool.length) pool=moves.slice(0,Math.min(4,moves.length));
+    return pool[rnd(pool.length)];
+  }
   // Expert: score + rack leave
   if (!S.bag.length) return moves[0];
   let top=null,topV=-1e9;

@@ -107,6 +107,7 @@
       pending:null, auction:null, debts:[], after:null, lastCard:null,
       mode:opts.mode||"last", rounds:opts.rounds||30, target:opts.target||5000,
       log:[], events:[], over:false, winner:-1, offers:{}, declined:{}, turnCount:0,
+      rules:Object.assign({auction:true,pot:false,doubleGo:false,limited:false},opts.rules||{}), pot:0, bankHouses:32, bankHotels:12,
     };
     log(S,`Game on! ${S.players.map(p=>p.name).join(", ")}.`);
     return S;
@@ -115,6 +116,9 @@
   const ev=(S,e)=>{ S.events.push(e); };
   const alive=S=>S.players.map((p,i)=>i).filter(i=>!S.players[i].out);
   const name=(S,i)=>i<0?"the bank":S.players[i].name;
+  const R_=S=>S.rules||{auction:true};
+  // Money paid to the bank (taxes, fines, card charges) goes to the Nap Spot jackpot with that house rule
+  function toBank(S,n){ if (R_(S).pot){ S.pot=(S.pot||0)+n; ev(S,{t:"pot",n:S.pot}); } }
 
   // ---------- Money ----------
   function give(S,i,n){ if(i>=0){ S.players[i].cash+=n; ev(S,{t:"cash",p:i,n}); } }
@@ -122,7 +126,7 @@
   function charge(S,who,amount,to,why){
     if (amount<=0) return;
     const p=S.players[who];
-    if (p.cash>=amount){ p.cash-=amount; ev(S,{t:"cash",p:who,n:-amount}); give(S,to,amount); if(why) log(S,why); return; }
+    if (p.cash>=amount){ p.cash-=amount; ev(S,{t:"cash",p:who,n:-amount}); if (to<0) toBank(S,amount); else give(S,to,amount); if(why) log(S,why); return; }
     S.debts.push({who,amount,to,why});
   }
   // Move on to the next phase, unless a debt has to be settled first
@@ -146,6 +150,7 @@
     const s=BOARD[i]; if (s.t!=="st"||S.owner[i]!==p||!ownsAll(S,p,s.g)) return false;
     const g=GROUPS[s.g]; if (g.some(j=>S.mort[j])) return false;
     if (S.houses[i]>=5) return false;
+    if (R_(S).limited){ if (S.houses[i]===4 ? S.bankHotels<=0 : S.bankHouses<=0) return false; }
     return S.houses[i]<=Math.min(...g.map(j=>S.houses[j])) && S.players[p].cash>=s.hc;
   }
   function canSell(S,p,i){
@@ -155,8 +160,16 @@
   const canMortgage=(S,p,i)=>S.owner[i]===p&&!S.mort[i]&&!(BOARD[i].t==="st"&&groupHasHouses(S,i));
   const unmortCost=i=>Math.ceil(BOARD[i].price/2*1.1);
   const canUnmortgage=(S,p,i)=>S.owner[i]===p&&S.mort[i]&&S.players[p].cash>=unmortCost(i);
-  function build(S,p,i){ if(!canBuild(S,p,i)) return false; S.players[p].cash-=BOARD[i].hc; S.houses[i]++; ev(S,{t:"cash",p,n:-BOARD[i].hc}); log(S,`${name(S,p)} built ${S.houses[i]===5?"a hotel":"a house"} on ${BOARD[i].n}.`); return true; }
-  function sellHouse(S,p,i){ if(!canSell(S,p,i)) return false; S.houses[i]--; give(S,p,BOARD[i].hc/2); log(S,`${name(S,p)} sold a house on ${BOARD[i].n}.`); return true; }
+  function build(S,p,i){ if(!canBuild(S,p,i)) return false;
+    if (R_(S).limited){ if (S.houses[i]===4){ S.bankHotels--; S.bankHouses+=4; } else S.bankHouses--; }
+    S.players[p].cash-=BOARD[i].hc; S.houses[i]++; ev(S,{t:"cash",p,n:-BOARD[i].hc}); log(S,`${name(S,p)} built ${S.houses[i]===5?"a hotel":"a house"} on ${BOARD[i].n}.`); return true; }
+  function sellHouse(S,p,i){ if(!canSell(S,p,i)) return false;
+    if (R_(S).limited && S.houses[i]===5){
+      // breaking a hotel needs 4 houses from the bank; if it's short, the hotel drops to what's left
+      const h=Math.min(4,S.bankHouses); S.bankHotels++; S.bankHouses-=h; give(S,p,BOARD[i].hc/2*(5-h)); S.houses[i]=h;
+      log(S,`${name(S,p)} sold the hotel on ${BOARD[i].n}${h<4?` (only ${h} houses left in the bank)`:""}.`); return true; }
+    if (R_(S).limited) S.bankHouses++;
+    S.houses[i]--; give(S,p,BOARD[i].hc/2); log(S,`${name(S,p)} sold a house on ${BOARD[i].n}.`); return true; }
   function mortgage(S,p,i){ if(!canMortgage(S,p,i)) return false; S.mort[i]=true; give(S,p,BOARD[i].price/2); log(S,`${name(S,p)} mortgaged ${BOARD[i].n}.`); return true; }
   function unmortgage(S,p,i){ if(!canUnmortgage(S,p,i)) return false; const c=unmortCost(i); S.players[p].cash-=c; ev(S,{t:"cash",p,n:-c}); S.mort[i]=false; log(S,`${name(S,p)} paid off the mortgage on ${BOARD[i].n}.`); return true; }
   // Most cash a player could raise by selling all buildings and mortgaging everything
@@ -216,7 +229,9 @@
       }
       return next();
     }
-    if (s.t==="tax"){ charge(S,p,s.amt,-1,`${name(S,p)} paid the $${s.amt} ${s.n}.`); return next(); }
+    if (s.t==="tax"){ charge(S,p,s.amt,-1,`${name(S,p)} paid the $${s.amt} ${s.n}${R_(S).pot?" into the Nap Spot jackpot":""}.`); return next(); }
+    if (s.t==="go" && R_(S).doubleGo){ give(S,p,GO_PAY); log(S,`${name(S,p)} landed right on Breakfast Time: double pay!`); return next(); }
+    if (s.t==="nap" && R_(S).pot && S.pot>0){ const n=S.pot; S.pot=0; give(S,p,n); ev(S,{t:"jackpot",p,n}); log(S,`${name(S,p)} woke up at the Nap Spot with the $${n} jackpot!`); return next(); }
     if (s.t==="gojail"){ sendToJail(S,p); S.rolled=true; return go(S,"post",p); }
     if (s.t==="box"||s.t==="jar") return drawCard(S,p,s.t,again);
     return next();
@@ -259,6 +274,7 @@
   function decline(S){
     if (S.phase!=="buy") return false;
     const i=S.pending.i; S.pending=null;
+    if (!R_(S).auction){ log(S,`${name(S,S.cur)} passed on ${BOARD[i].n}.`); afterLanding(S); return true; }
     const order=[]; for(let k=0;k<S.players.length;k++){ const q=(S.cur+k)%S.players.length; if(!S.players[q].out) order.push(q); }
     S.auction={i,price:0,leader:-1,active:order,turnIdx:0};
     log(S,`${BOARD[i].n} goes up for auction.`);
@@ -306,7 +322,7 @@
     if (S.phase!=="debt") return false;
     const d=S.debts[0], p=S.players[d.who];
     if (p.cash<d.amount) return false;
-    p.cash-=d.amount; ev(S,{t:"cash",p:d.who,n:-d.amount}); give(S,d.to,d.amount); if (d.why) log(S,d.why);
+    p.cash-=d.amount; ev(S,{t:"cash",p:d.who,n:-d.amount}); if (d.to<0) toBank(S,d.amount); else give(S,d.to,d.amount); if (d.why) log(S,d.why);
     S.debts.shift(); resumeAfterDebt(S); return true;
   }
   function resumeAfterDebt(S){
@@ -320,7 +336,8 @@
     if (S.phase!=="debt") return false;
     const d=S.debts.shift(), who=d.who, to=d.to, pl=S.players[who];
     // sell all buildings to the bank first
-    for(let i=0;i<40;i++) if (S.owner[i]===who && S.houses[i]){ pl.cash+=S.houses[i]*(BOARD[i].hc||0)/2; S.houses[i]=0; }
+    for(let i=0;i<40;i++) if (S.owner[i]===who && S.houses[i]){ pl.cash+=S.houses[i]*(BOARD[i].hc||0)/2;
+      if (R_(S).limited){ if (S.houses[i]===5) S.bankHotels++; else S.bankHouses+=S.houses[i]; } S.houses[i]=0; }
     if (to>=0){ give(S,to,pl.cash); for(let i=0;i<40;i++) if(S.owner[i]===who) S.owner[i]=to; S.players[to].cards+=pl.cards; S.players[to].cardDecks=(S.players[to].cardDecks||[]).concat(pl.cardDecks||[]); }
     else { for(let i=0;i<40;i++) if(S.owner[i]===who){ S.owner[i]=-1; S.mort[i]=false; }
       for(const dk of (pl.cardDecks||[])){ S.freeOut[dk]=false; S.decks[dk].push((dk==="box"?MBOX:TJAR).findIndex(c=>c.t==="free")); } }

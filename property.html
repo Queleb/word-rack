@@ -110,6 +110,11 @@
   .step{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px}
   .step button{width:34px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:800}
   .step b{min-width:58px;text-align:center}
+  .hr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;margin-top:6px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px}
+  .hr small{display:block;color:var(--muted);font-size:12px;margin-top:2px;font-weight:400}
+  .hr .tg{flex:0 0 auto;width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:background .15s}
+  .hr .tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+  .hr.on .tg{background:var(--accent)} .hr.on .tg::after{left:19px}
   .cat{width:64px;height:64px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #ead39f,0 2px 8px rgba(0,0,0,.25)}
   .cat.big{width:110px;height:110px;display:block;margin:4px auto 10px}
   .brand{display:flex;align-items:center;gap:12px}
@@ -180,6 +185,7 @@ function renderBoard(){
     if (o>=0) h+=`<div class="tint" style="background:${S.players[o].color}"></div>`;
     if (s.t==="st" && S.houses[i]) h+=`<div class="hs">${S.houses[i]===5?'<i class="hotel"></i>':'<i></i>'.repeat(S.houses[i])}</div>`;
     if (s.icon) h+=`<span>${s.icon}</span>`;
+    if (s.t==="nap" && S.rules && S.rules.pot && S.pot) h+=`<span class="pr" style="bottom:2px;left:0;right:0;text-align:center;color:var(--ink)">${money(S.pot)}</span>`;
     else if (o<0 && s.price) h+=`<span class="pr">$${s.price}</span>`;
     el.innerHTML=h;
     el.classList.toggle("mort",!!S.mort[i]);
@@ -229,8 +235,8 @@ function renderActions(){
       } else h=`<div class="info">${S.dbl?"Doubles! Roll again.":"Your turn."}</div><div class="row"><button class="btn primary" id="aRoll">🎲 Roll</button></div><div class="row">${manage}${trade}</div>`;
       break;
     case "buy": { const i=S.pending.i, s=B[i], can=pl.cash>=s.price;
-      h=`<div class="info">You landed on <b>${s.n}</b>.${can?"":" You can't afford it, so it goes to auction."}</div>
-        <div class="row"><button class="btn primary" id="aBuy" ${can?"":"disabled"}>Buy for ${money(s.price)}</button><button class="btn" id="aDecl">Auction</button></div>
+      h=`<div class="info">You landed on <b>${s.n}</b>.${can?"":(S.rules&&S.rules.auction===false?" You can't afford it.":" You can't afford it, so it goes to auction.")}</div>
+        <div class="row"><button class="btn primary" id="aBuy" ${can?"":"disabled"}>Buy for ${money(s.price)}</button><button class="btn" id="aDecl">${S.rules&&S.rules.auction===false?"Pass":"Auction"}</button></div>
         <div class="row"><button class="btn" id="aDeed">See card</button>${manage}</div>`; break; }
     case "auction": { const a=S.auction, mn=PG.minBid(S), lead=a.leader>=0?(a.leader===me?"You":S.players[a.leader].name):"nobody";
       h=`<div class="info">Auction: <b>${B[a.i].n}</b> · top bid <b>${a.leader>=0?money(a.price):"none"}</b> (${lead})</div>
@@ -307,6 +313,8 @@ async function playEvents(before){
       case "pass": say(`${who(e.p)} ${e.p===ME()?"drop":"drops"} out of the auction.`); await sleep(step*2); break;
       case "trade": renderBoard(); renderPlayers(); say(S.log[S.log.length-1]); await sleep(step*10); break;
       case "bankrupt": say(`💸 ${who(e.p)} went bankrupt!`); if (e.to>=0&&e.p===ME()) dm(S.players[e.to].cat,"youBroke",1); await sleep(step*8); break;
+      case "jackpot": say(`💤💰 ${who(e.p)} ${e.p===ME()?"collect":"collects"} the <b>${money(e.n)}</b> Nap Spot jackpot!`); renderBoard(); renderPlayers(); await sleep(step*9); break;
+      case "pot": break;
       case "turn": shownPos=S.players.map(p=>p.pos); renderPlayers(); say(`${S.cur===ME()?"Your":who(S.cur)+"'s"} turn.`); break;
     }
   }
@@ -360,7 +368,7 @@ function showManage(){
       ${B[i].t==="st"?`<button data-a="b" data-i="${i}" ${PG.canBuild(S,me,i)?"":"disabled"}>+🏠</button><button data-a="s" data-i="${i}" ${PG.canSell(S,me,i)?"":"disabled"}>−🏠</button>`:""}
       ${S.mort[i]?`<button data-a="u" data-i="${i}" ${PG.canUnmortgage(S,me,i)?"":"disabled"}>Pay off</button>`:`<button data-a="m" data-i="${i}" ${PG.canMortgage(S,me,i)?"":"disabled"}>Mortgage</button>`}</div>`).join("")}</div>`).join("")
     : `<p>You don't own any properties yet.</p>`;
-  dialog(`<h2>Manage · ${money(S.players[me].cash)}</h2><p>Build evenly across a full color set. Selling a house gets half its cost back; mortgaging gets half the price (pay back +10%).</p>${body}<div class="stack"><button class="btn primary" id="mgOk">Done</button></div>`);
+  dialog(`<h2>Manage · ${money(S.players[me].cash)}</h2>${S.rules&&S.rules.limited?`<p>Bank: <b>${S.bankHouses}</b> houses, <b>${S.bankHotels}</b> hotels left.</p>`:""}<p>Build evenly across a full color set. Selling a house gets half its cost back; mortgaging gets half the price (pay back +10%).</p>${body}<div class="stack"><button class="btn primary" id="mgOk">Done</button></div>`);
   $("dlg").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
     const i=+b.dataset.i, a=b.dataset.a;
     ({b:PG.build,s:PG.sellHouse,m:PG.mortgage,u:PG.unmortgage})[a](S,me,i);
@@ -419,11 +427,19 @@ function confirmBankrupt(){
 }
 
 // ---------- Start / end / menu ----------
+const RULES_KEY="prop-rules";
+const RULE_INFO=[
+  ["auction","Auctions","When someone passes on a property, everyone bids for it. Off: it just stays unsold."],
+  ["pot","Nap Spot jackpot","Taxes and fines go into a pot on the Nap Spot. Land there to collect it all."],
+  ["doubleGo","Double breakfast","Land exactly on Breakfast Time to collect $400 instead of $200."],
+  ["limited","Limited houses","The bank has only 32 houses and 12 hotels. Off: unlimited."]];
+function loadRules(){ return Object.assign({auction:true,pot:false,doubleGo:false,limited:false}, readLocal(RULES_KEY)||{}); }
+function rulesSummary(r){ return RULE_INFO.map(([k,l])=>`${r[k]?"✅":"⬜"} ${l}`).join("<br>"); }
 function newGame(nCats,level,mode,val){
   const cats=GameCats.pickCats(nCats);
   const lvls= level===4 ? [0,1,2,3].sort(()=>Math.random()-.5) : [level,level,level];
   const players=[{name:"You",human:true,color:COLORS[0]}].concat(cats.map((c,k)=>({name:c,cat:c,human:false,level:lvls[k],color:COLORS[k+1]})));
-  S=PG.newGame({players,mode,rounds:mode==="rounds"?val:30,target:mode==="worth"?val:5000});
+  S=PG.newGame({players,mode,rounds:mode==="rounds"?val:30,target:mode==="worth"?val:5000,rules:loadRules()});
   S.level=level; S.events.length=0;
   closeDialog(); save(); render();
   say("Your turn. Roll the dice!");
@@ -431,7 +447,7 @@ function newGame(nCats,level,mode,val){
 }
 function showStart(){
   const saved=readLocal(SAVE_KEY);
-  let n=2, level=1, mode="rounds", val=30;
+  let n=2, level=1, mode="rounds", val=30; const rules=loadRules();
   const MODES={last:{label:"Last one standing",vals:[]},rounds:{label:"Set number of rounds",vals:[20,30,45]},worth:{label:"Net worth target",vals:[3000,5000,8000]}};
   const draw=()=>{
     const vals=MODES[mode].vals; if (vals.length&&!vals.includes(val)) val=vals[1];
@@ -444,6 +460,8 @@ function showStart(){
       <div class="lbl">Game length</div>
       <div class="seg">${Object.keys(MODES).map(k=>`<button data-m="${k}" class="${k===mode?"on":""}">${MODES[k].label}</button>`).join("")}</div>
       ${vals.length?`<div class="seg" style="grid-template-columns:repeat(3,1fr);margin-top:6px">${vals.map(v=>`<button data-v="${v}" class="${v===val?"on":""}">${mode==="rounds"?v+" rounds":money(v)}</button>`).join("")}</div>`:`<p>If nobody's bankrupt by round ${PG.LAST_CAP}, the richest player wins.</p>`}
+      <div class="lbl">House rules</div>
+      ${RULE_INFO.map(([k,l,d])=>`<button class="hr${rules[k]?" on":""}" data-r="${k}"><span class="tg"></span><span><b>${l}</b><small>${d}</small></span></button>`).join("")}
       <div class="lbl">Game speed</div>
       <div class="seg" style="grid-template-columns:repeat(3,1fr)">${["slow","normal","fast"].map(v=>`<button data-sp="${v}" class="${v===speed?"on":""}">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}</div>
       <div class="lbl">Cat smack talk</div>
@@ -452,6 +470,7 @@ function showStart(){
     const q=(sel,fn)=>$("dlg").querySelectorAll(sel).forEach(b=>b.onclick=()=>{ fn(b); draw(); });
     q("[data-n]",b=>n=+b.dataset.n); q("[data-lv]",b=>level=+b.dataset.lv); q("[data-m]",b=>mode=b.dataset.m); q("[data-v]",b=>val=+b.dataset.v);
     q("[data-sp]",b=>setSpeed(b.dataset.sp)); q("[data-talk]",b=>setTalk(b.dataset.talk==="1"));
+    q("[data-r]",b=>{ rules[b.dataset.r]=!rules[b.dataset.r]; writeLocal(RULES_KEY,rules); });
     $("sNew").onclick=()=>newGame(n,level,mode,val);
     $("sStats").onclick=()=>{ statsBack=draw; showStats(); };
     if ($("sCont")) $("sCont").onclick=()=>{ closeDialog(); resume(saved); };
@@ -475,6 +494,7 @@ function showEnd(){
 function showMenu(){
   dialog(`<h2>Menu</h2><div class="stack">
     <button class="btn primary" id="mBack">Back to game</button>
+    <button class="btn" id="mRulesH">House rules for this game</button>
     <button class="btn" id="mSpeed">Game speed: ${speed[0].toUpperCase()+speed.slice(1)}</button>
     <button class="btn" id="mTalk">Cat smack talk: ${talkOn()?"On 😼":"Off 😶"}</button>
     <button class="btn" id="mNew">Quit to main menu</button>
@@ -483,6 +503,7 @@ function showMenu(){
     <button class="btn" id="mRules">How to play</button>
     <a class="btn" href="./">← All games</a></div>`);
   $("mBack").onclick=closeDialog;
+  $("mRulesH").onclick=()=>{ const r=S.rules||{auction:true}; dialog(`<h2>House rules</h2><p style="color:var(--ink);line-height:1.8">${rulesSummary(r)}</p><p>House rules are set when a game starts and can't be changed mid-game.</p>${r.limited?`<p>Bank has <b>${S.bankHouses}</b> houses and <b>${S.bankHotels}</b> hotels left.</p>`:""}${r.pot?`<p>Nap Spot jackpot: <b>${money(S.pot||0)}</b></p>`:""}<div class="stack"><button class="btn primary" id="hrOk">Back</button></div>`); $("hrOk").onclick=showMenu; };
   $("mSpeed").onclick=()=>{ setSpeed({slow:"normal",normal:"fast",fast:"slow"}[speed]); showMenu(); };
   $("mTalk").onclick=()=>{ setTalk(!talkOn()); if(!talkOn()) $("dm").classList.remove("show"); showMenu(); };
   $("mNew").onclick=()=>{
@@ -498,6 +519,7 @@ function showMenu(){
       <p>Landing on someone else's property costs rent. Own a whole color set to double the base rent and build houses (evenly), then a hotel. Laser Lines pay more the more you own; factories charge 4× or 10× the dice.</p>
       <p><b>Vet's Office:</b> leave by rolling doubles, paying $50, or using a free card. After 3 tries you pay $50 automatically. Three doubles in a row sends you there too.</p>
       <p>Short on cash? Sell houses (half price back) or mortgage properties (half the price; pay back +10%). If you still can't pay, you're bankrupt.</p>
+      <p><b>House rules</b> (auctions, the Nap Spot jackpot, double pay for landing on Breakfast Time, limited houses) are chosen before each game. Check them any time under Menu → House rules.</p>
       <p><b>Trade</b> any time on your turn. Cats may also offer you deals. Tap any space to see its card, and tap a player to see what they own.</p>
       <div class="stack"><button class="btn primary" id="rOk">Got it</button></div>`);
     $("rOk").onclick=showMenu;
