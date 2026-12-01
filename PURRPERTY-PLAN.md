@@ -91,3 +91,28 @@ Each build gets playtested before the next. The rules engine (`property-engine.j
   Tap a space: deed panel with status, rent now, Rents table toggle, Build / Sell house / Mortgage or Pay off, and a plain reason when
   building isn't allowed (need full set, build evenly, mortgages, bank out, cash). Shows the debt you're raising money for.
   List tab = the old compact list. Zoom/selection reset each time Manage opens.
+
+## Dec 1 changes (after Build 2 playtest)
+- **Real-board orientation:** each side space is drawn in its own 100 × 200 frame (band on top, name, price/rent, owner tag at the
+  bottom) and rotated so its top faces the middle (`cellTf()`): bottom row upright, left column 90°, top row 180°, right column −90°.
+  Owner tag now sits on the outer edge of each space. Names are a little smaller (18 units).
+- **Pinch to zoom on the main board** (only the board zooms, like Word Rack): `#bzoom` scroll box around `#boardWrap`; ⤢ button
+  appears while zoomed; when zoomed in, the view follows a moving token.
+- **Trade: Clear** buttons reset each side's cash to $0.
+
+## How the cats judge trades (engine `judgeTrade`, rewritten Dec 1)
+The cat compares what it would own **after** the deal with **before**, looking at whole color sets (so two pieces that together
+finish a set count as finishing it):
+- each property = its price (Hard+ weight sets by how good they are: orange 1.25, red 1.15, light blue/yellow 1.05, … brown 0.8, factories 0.6);
+- finishing a set adds a set bonus (60% of the set's total price + $180); 2+ pieces with nobody else in the set adds a little;
+  Hard+ also value holding the one piece someone else needs (blocking); Laser Lines/factories are worth more together; mortgaged counts less;
+- cash counts dollar for dollar;
+- then subtracts how much stronger **you** get: any set you'd finish, counted once (× 0.6 Medium, × 0.85 Hard, × 1 Expert; Easy ignores this).
+It accepts if the result beats a small margin (Easy random, Medium +$10, Hard +$30, Expert +$50). Expert also plays the deal out a
+few rounds ahead (look-ahead) and only says yes if that agrees.
+- **Counter-offers (`counterOffer`)**: if it falls short by no more than ~45% of the deal's size (at least $150), the cat proposes the
+  fix: first less cash from the cat, then more cash from you (rounded up to $10), else one extra cheap property of yours. Further off = a flat no.
+- Old bug (why Sushi kept refusing): the old code valued each property separately against the current board, so the cat never saw that
+  your two light blues would finish its set, and it counted your finished orange set once **per orange** (double). With you owning the third
+  orange and Sushi the third light blue, swapping two light blues for two oranges needed roughly $800+ (Medium) to over $1,000 (Hard).
+  Now the same swap needs about $120 (Medium), ~$400 (Hard), ~$600 (Expert, who knows orange is the best set).

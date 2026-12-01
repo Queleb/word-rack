@@ -40,7 +40,11 @@
   .tokav svg{width:78%;height:78%}
   /* Stage: the board is as big as the space allows (square) */
   #stage{flex:1;min-height:0;overflow:hidden;container-type:size;display:flex;align-items:center;justify-content:center}
-  #boardWrap{position:relative;width:100cqmin;height:100cqmin;flex:0 0 auto;container-type:inline-size;user-select:none;-webkit-user-select:none}
+  #stage{position:relative}
+  #bzoom{width:100cqmin;height:100cqmin;flex:0 0 auto;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}
+  #bzoom::-webkit-scrollbar{display:none}
+  #boardWrap{position:relative;width:calc(100% * var(--z,1));height:calc(100% * var(--z,1));container-type:inline-size;user-select:none;-webkit-user-select:none}
+  #zFit{position:absolute;right:calc(50% - 50cqmin + 6px);top:calc(50% - 50cqmin + 6px);width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.3);z-index:6}
   #board{display:block;width:100%;height:100%}
   .bsvg .bbg{fill:var(--boardBg)}
   .bsvg .cbg{fill:var(--cell);stroke:var(--cellLine);stroke-width:2}
@@ -177,7 +181,9 @@
   .tnone{font-size:2.9cqw;color:var(--muted);line-height:1.3}
   .tchip{display:flex;align-items:center;gap:1.2cqw;padding:0.9cqw 1.2cqw;border-radius:1.6cqw;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:2.9cqw;font-weight:600;text-align:left;line-height:1.15}
   .tchip i{flex:0 0 auto;width:2.2cqw;height:2.2cqw;border-radius:0.6cqw} .tchip span{margin-left:auto;color:var(--muted);padding-left:1cqw}
-  .tcash{font-size:4cqw;font-weight:800;margin-top:1.5cqw;font-variant-numeric:tabular-nums} .tcash small{font-size:2.6cqw;color:var(--muted);font-weight:600}
+  .tcash{display:flex;align-items:center;justify-content:space-between;gap:1cqw;font-size:4cqw;font-weight:800;margin-top:1.5cqw;font-variant-numeric:tabular-nums}
+  .tcash button{padding:0.8cqw 1.6cqw;border-radius:1.4cqw;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:2.6cqw;font-weight:700}
+  .tcash button:disabled{opacity:.35} .tcash small{font-size:2.6cqw;color:var(--muted);font-weight:600}
   .tstep{display:grid;grid-template-columns:repeat(4,1fr);gap:0.8cqw;margin-top:1cqw}
   .tstep button{padding:1.3cqw 0;border-radius:1.4cqw;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:2.7cqw;font-weight:700}
   .tval{text-align:center;margin:8px 0 0!important}
@@ -195,11 +201,12 @@
   </div>
   <div id="players"></div>
   <div id="stage">
-    <div id="boardWrap">
+    <div id="bzoom"><div id="boardWrap">
       <svg id="board" class="bsvg" viewBox="0 0 1300 1300" preserveAspectRatio="none" aria-label="Board"><g id="gStatic"></g><g id="gDyn" class="dyn"></g></svg>
       <div id="center"><div class="dice"><div class="die" id="d0"></div><div class="die" id="d1"></div></div><div id="card"></div><div id="say"></div></div>
       <div id="toks"></div>
-    </div>
+    </div></div>
+    <button id="zFit" class="hidden" aria-label="Zoom out">⤢</button>
   </div>
   <div id="ctx"></div>
   <div id="bar">
@@ -253,30 +260,23 @@ function avatarHTML(i,cls){ const p=S.players[i];
   return `<div class="${cls||"av"} tokav" style="--c:${p.color}">${tokenSVG(p.token)}</div>`; }
 
 // ---------- Board geometry (SVG units: board is 1300 × 1300, corners 200, spaces 100 × 200) ----------
-const CW=100, CD=200, BAND=40;
-// Portrait phones have spare height, so the board stretches taller: BH = board height, SH = height of a side space
-let BH=1300, SH=100;
+const CW=100, CD=200, BAND=40, BH=1300;
 function cellRect(i){
-  if (i===0) return {x:1100,y:BH-CD,w:CD,h:CD,side:"corner"};
-  if (i<10) return {x:1100-i*CW,y:BH-CD,w:CW,h:CD,side:"bot"};
-  if (i===10) return {x:0,y:BH-CD,w:CD,h:CD,side:"corner"};
-  if (i<20) return {x:0,y:BH-CD-(i-10)*SH,w:CD,h:SH,side:"lft"};
+  if (i===0) return {x:1100,y:1100,w:CD,h:CD,side:"corner"};
+  if (i<10) return {x:1100-i*CW,y:1100,w:CW,h:CD,side:"bot"};
+  if (i===10) return {x:0,y:1100,w:CD,h:CD,side:"corner"};
+  if (i<20) return {x:0,y:1100-(i-10)*CW,w:CD,h:CW,side:"lft"};
   if (i===20) return {x:0,y:0,w:CD,h:CD,side:"corner"};
   if (i<30) return {x:CD+(i-21)*CW,y:0,w:CW,h:CD,side:"top"};
   if (i===30) return {x:1100,y:0,w:CD,h:CD,side:"corner"};
-  return {x:1100,y:CD+(i-31)*SH,w:CD,h:SH,side:"rgt"};
+  return {x:1100,y:CD+(i-31)*CW,w:CD,h:CW,side:"rgt"};
 }
-// The colour band sits on the inner edge (toward the middle), the owner bar on the outer edge
-function bandRect(r){ return {bot:{x:r.x,y:r.y,w:r.w,h:BAND},top:{x:r.x,y:r.y+r.h-BAND,w:r.w,h:BAND},lft:{x:r.x+r.w-BAND,y:r.y,w:BAND,h:r.h},rgt:{x:r.x,y:r.y,w:BAND,h:r.h}}[r.side]; }
-// Content area: the space left for icon, name and price
-function contentRect(i){
-  const r=cellRect(i), s=B[i]; let {x,y,w,h}=r;
-  if (r.side==="corner") return {x,y,w,h};
-  const cut=(amt,where)=>{ if(where==="t"){y+=amt;h-=amt;} if(where==="b"){h-=amt;} if(where==="l"){x+=amt;w-=amt;} if(where==="r"){w-=amt;} };
-  const inner={bot:"t",top:"b",lft:"r",rgt:"l"}[r.side], outer={bot:"b",top:"t",lft:"l",rgt:"r"}[r.side];
-  if (s.t==="st") cut(BAND,inner);
-  return {x,y,w,h};
-}
+// Like a real board, every side space is drawn the same way in its own frame (100 wide, 200 deep): colour band on top
+// (toward the middle), name below it, price/rent and the owner tag at the bottom (the outer edge). The frame is then
+// rotated so its top faces the middle of the board.
+function cellTf(i){ const r=cellRect(i);
+  return {bot:`translate(${r.x} ${r.y})`, top:`translate(${r.x+CW} ${r.y+CD}) rotate(180)`,
+          lft:`translate(${r.x+CD} ${r.y}) rotate(90)`, rgt:`translate(${r.x} ${r.y+CW}) rotate(-90)`}[r.side]||""; }
 const iconOf=s=>s.icon;
 // Light set colours get dark header text so names stay readable
 const headStyle=g=>`background:${PG.GCOL[g]||"#6b5e50"}${g==="lightblue"||g==="yellow"?";color:#2b2621;text-shadow:none":""}`;
@@ -285,65 +285,51 @@ const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 function wrap(name,maxW,fs){ const words=name.split(" "), lines=[]; let cur="";
   for (const w of words){ const t=cur?cur+" "+w:w; if (!cur || t.length*0.58*fs<=maxW) cur=t; else { lines.push(cur); cur=w; } }
   if (cur) lines.push(cur); return lines; }
-function textLines(lines,cx,cy,fs,cls,id){ const lh=fs*1.08, y0=cy-(lines.length-1)*lh/2;
+function textLines(lines,cx,cy,fs,cls,id){ const lh=fs*1.1, y0=cy-(lines.length-1)*lh/2;
   return lines.map((l,k)=>`<text class="${cls}" data-c="${id}" x="${cx}" y="${y0+k*lh}" font-size="${fs}">${esc(l)}</text>`).join(""); }
-// Where the price/rent line goes in each space
-// Owned spaces get a small owner tag at the bottom of the space; the price/rent line sits just above it
-function priceSpot(i){ const c=contentRect(i); return {x:c.x+c.w/2, y:c.y+c.h-(B[i].grp?33:17), w:c.w-8}; }
-function tagRect(i){ const c=contentRect(i), w=Math.min(64,c.w*0.62); return {x:c.x+c.w/2-w/2, y:c.y+c.h-17, w, h:11}; }
+// Local positions inside a side space's frame
+const L_PRICE=160, L_TAG={x:20,y:176,w:60,h:12};
 
 function buildBoard(){
-  $("board").setAttribute("viewBox",`0 0 1300 ${BH}`);
-  const ctr=$("center").style; ctr.top=(CD/BH*100)+"%"; ctr.height=((BH-2*CD)/BH*100)+"%";
-  let h=`<rect class="bbg" x="0" y="0" width="1300" height="${BH}"/>
-    <text class="logo" x="650" y="${CD+(BH-2*CD)*0.17+40}" font-size="92">PURRPERTY</text>`;
+  let h=`<rect class="bbg" x="0" y="0" width="1300" height="1300"/>
+    <text class="logo" x="650" y="${CD+900*0.17+40}" font-size="92">PURRPERTY</text>`;
+  const maxW={};
   for (let i=0;i<40;i++){
-    const r=cellRect(i), s=B[i], c=contentRect(i);
-    h+=`<g data-i="${i}"><rect class="cbg" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`;
-    if (s.t==="st"){ const b=bandRect(r); h+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${PG.GCOL[s.g]}" stroke="var(--cellLine)" stroke-width="2"/>`; }
-    const ic=iconOf(s), hasPrice=!!s.grp||s.t==="tax";
+    const r=cellRect(i), s=B[i], ic=iconOf(s);
     if (r.side==="corner"){
-      const sub={go:"Collect $200",gojail:"",jail:"",nap:""}[s.t]||"";
-      h+=`<text class="ic" x="${c.x+100}" y="${c.y+(sub?52:60)}" font-size="58">${ic}</text>`;
-      h+=textLines(wrap(s.n,176,30),c.x+100,c.y+(sub?126:138),30,"nm",i);
-      if (sub) h+=`<text class="pr" x="${c.x+100}" y="${c.y+176}" font-size="21">${sub}</text>`;
-    } else {
-      const wide=c.w>c.h;              // left/right columns: spaces are wider than tall
-      const avail={x:c.x,y:c.y,w:c.w,h:c.h-(s.grp?46:hasPrice?30:0)};
-      let tx=avail.x+avail.w/2, ty=avail.y+avail.h/2, maxW=avail.w-10;
-      if (ic){
-        if (wide){ const ix= r.side==="lft" ? avail.x+avail.w-26 : avail.x+26; h+=`<text class="ic" x="${ix}" y="${ty}" font-size="34">${ic}</text>`; maxW-=48; tx+= r.side==="lft"?-24:24; }
-        else { h+=`<text class="ic" x="${tx}" y="${avail.y+32}" font-size="36">${ic}</text>`; ty=avail.y+32+ (avail.h-32)/2+4; }
-      }
-      // side spaces are short, so names there get at most 2 lines (smaller text if needed)
-      let fs= wide?22:21, lines=wrap(s.n,maxW,fs); const maxL= wide?2:3;
-      while (lines.length>maxL && fs>15){ fs-=1; lines=wrap(s.n,maxW,fs); }
-      h+=textLines(lines,tx,ty,fs,"nm",i);
-      h+=`<!--fit ${i} ${maxW}-->`;
-      if (s.t==="tax"){ const p=priceSpot(i); h+=`<text class="pr" x="${p.x}" y="${p.y}" font-size="21">Pay $${s.amt}</text>`; }
+      const sub={go:"Collect $200"}[s.t]||"";
+      h+=`<g data-i="${i}"><rect class="cbg" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`;
+      h+=`<text class="ic" x="${r.x+100}" y="${r.y+(sub?52:60)}" font-size="58">${ic}</text>`;
+      h+=textLines(wrap(s.n,176,30),r.x+100,r.y+(sub?126:138),30,"nm",i);
+      if (sub) h+=`<text class="pr" x="${r.x+100}" y="${r.y+176}" font-size="21">${sub}</text>`;
+      maxW[i]=176; h+=`</g>`; continue;
     }
+    h+=`<g data-i="${i}" transform="${cellTf(i)}"><rect class="cbg" x="0" y="0" width="${CW}" height="${CD}"/>`;
+    if (s.t==="st") h+=`<rect x="0" y="0" width="${CW}" height="${BAND}" fill="${PG.GCOL[s.g]}" stroke="var(--cellLine)" stroke-width="2"/>`;
+    // name area: below the band (or icon), above the price line
+    let top= s.t==="st" ? BAND+4 : 6, bottom= s.grp||s.t==="tax" ? L_PRICE-14 : CD-8;
+    if (ic && s.t!=="st"){ const big=!s.grp&&s.t!=="tax"; h+=`<text class="ic" x="50" y="${top+(big?34:24)}" font-size="${big?44:34}">${ic}</text>`; top+= big?70:50; }
+    let fs=18, lines=wrap(s.n,90,fs); while (lines.length>3 && fs>14){ fs--; lines=wrap(s.n,90,fs); }
+    h+=textLines(lines,50,(top+bottom)/2,fs,"nm",i); maxW[i]=90;
+    if (s.t==="tax") h+=`<text class="pr" x="50" y="${L_PRICE}" font-size="18">Pay $${s.amt}</text>`;
     h+=`</g>`;
   }
   $("gStatic").innerHTML=h;
   // Shrink any name that came out wider than its space (same size for every line in a space)
-  const maxW={}; h.replace(/<!--fit (\d+) ([\d.]+)-->/g,(_,i,w)=>{ maxW[i]=+w; });
   for (let i=0;i<40;i++){
     const els=[...$("gStatic").querySelectorAll(`text.nm[data-c="${i}"]`)]; if(!els.length) continue;
-    const lim= maxW[i] || 176; let f=1;
+    const lim=maxW[i]; let f=1;
     els.forEach(t=>{ let len=0; try{ len=t.getComputedTextLength(); }catch(e){} if (len>lim) f=Math.min(f,lim/len); });
-    if (f<1) els.forEach(t=>{ t.setAttribute("font-size",(+t.getAttribute("font-size")*f).toFixed(1)); });
-    // re-space the lines for the new size
-    if (f<1 && els.length>1){ const fs=+els[0].getAttribute("font-size"), lh=fs*1.08, mid=(+els[0].getAttribute("y")+ +els[els.length-1].getAttribute("y"))/2;
-      els.forEach((t,k)=>t.setAttribute("y",mid-(els.length-1)*lh/2+k*lh)); }
+    if (f<1){ els.forEach(t=>t.setAttribute("font-size",(+t.getAttribute("font-size")*f).toFixed(1)));
+      if (els.length>1){ const fs=+els[0].getAttribute("font-size"), lh=fs*1.1, mid=(+els[0].getAttribute("y")+ +els[els.length-1].getAttribute("y"))/2;
+        els.forEach((t,k)=>t.setAttribute("y",mid-(els.length-1)*lh/2+k*lh)); } }
   }
 }
 $("board").addEventListener("click",e=>{ const g=e.target.closest("g[data-i]"); if(g&&S) showDeed(+g.dataset.i); });
-// Fit the board to the space between the players and the bottom bar
+// Fit the board's zoom box (square) to the space between the players and the bottom bar
 function layoutBoard(){
   const st=$("stage"), w=st.clientWidth, hgt=st.clientHeight; if(!w||!hgt) return;
-  const nb=1300;   // square board; spare height is left for the UI
-  const ww=Math.min(w,hgt*1300/nb), wr=$("boardWrap").style; wr.width=ww+"px"; wr.height=(ww*nb/1300)+"px";
-  if (nb!==BH){ BH=nb; SH=(BH-2*CD)/9; buildBoard(); if (S) renderBoard(); }
+  const sz=Math.min(w,hgt), z=$("bzoom").style; z.width=sz+"px"; z.height=sz+"px";
 }
 let layoutT=null; const relayout=()=>{ clearTimeout(layoutT); layoutT=setTimeout(layoutBoard,60); };
 window.addEventListener("resize",relayout); window.addEventListener("load",relayout);
@@ -363,32 +349,29 @@ function renderBoard(){
   let h=""; const hl=highlightSpace();
   for (let i=0;i<40;i++){
     const r=cellRect(i), s=B[i], o=S.owner[i];
+    let g="";
     if (s.grp){
-      const p=priceSpot(i);
-      if (o>=0){ const t=tagRect(i); h+=`<rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" rx="5" fill="${S.players[o].color}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>`; }
-      if (S.mort[i]){ const c=contentRect(i); h+=`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="url(#hatch)"/>`; }
+      if (S.mort[i]) g+=`<rect x="0" y="${s.t==="st"?BAND:0}" width="${CW}" height="${CD-(s.t==="st"?BAND:0)}" fill="url(#hatch)"/>`;
+      if (o>=0) g+=`<rect x="${L_TAG.x}" y="${L_TAG.y}" width="${L_TAG.w}" height="${L_TAG.h}" rx="5" fill="${S.players[o].color}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>`;
       const txt= o<0 ? money(s.price) : S.mort[i] ? "Mortgaged" : "Rent "+rentLabel(i);
-      const fs= o<0?22:Math.min(19,(p.w)/(txt.length*0.56));
-      h+=`<text class="pr" x="${p.x}" y="${p.y}" font-size="${fs.toFixed(1)}"${o>=0&&!S.mort[i]?` style="fill:var(--nameInk)"`:""}>${txt}</text>`;
+      const fs= o<0?19:Math.min(16,90/(txt.length*0.56));
+      g+=`<text class="pr" x="50" y="${o>=0?L_PRICE:L_PRICE+8}" font-size="${fs.toFixed(1)}"${o>=0&&!S.mort[i]?` style="fill:var(--nameInk)"`:""}>${txt}</text>`;
     }
-    if (s.t==="st" && S.houses[i]){
-      const b=bandRect(r), n=S.houses[i], vert=b.h>b.w;
-      if (n===5){ const w=vert?22:56, hh=vert?56:22; h+=`<rect x="${b.x+b.w/2-w/2}" y="${b.y+b.h/2-hh/2}" width="${w}" height="${hh}" rx="4" fill="#c0392b" stroke="#fff" stroke-width="3"/>`; }
-      else for (let k=0;k<n;k++){ const off=(k-(n-1)/2)*22, cx=b.x+b.w/2+(vert?0:off), cy=b.y+b.h/2+(vert?off:0);
-        h+=`<rect x="${cx-8}" y="${cy-8}" width="16" height="16" rx="2" fill="#2f9a58" stroke="#fff" stroke-width="2.5"/>`; }
-    }
+    if (s.t==="st" && S.houses[i]){ const n=S.houses[i];
+      if (n===5) g+=`<rect x="22" y="9" width="56" height="22" rx="4" fill="#c0392b" stroke="#fff" stroke-width="3"/>`;
+      else for (let k=0;k<n;k++){ const cx=50+(k-(n-1)/2)*22; g+=`<rect x="${cx-8}" y="12" width="16" height="16" rx="2" fill="#2f9a58" stroke="#fff" stroke-width="2.5"/>`; } }
+    if (g) h+=`<g transform="${cellTf(i)}">${g}</g>`;
     if (s.t==="nap" && S.rules && S.rules.pot && S.pot) h+=`<text class="pr" x="${r.x+100}" y="${r.y+182}" font-size="24" style="fill:var(--nameInk)">${money(S.pot)}</text>`;
     if (i===hl) h+=`<rect class="hl" x="${r.x+5}" y="${r.y+5}" width="${r.w-10}" height="${r.h-10}" rx="6"/>`;
   }
   $("gDyn").innerHTML=`<defs><pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="14" fill="rgba(0,0,0,.22)"/></pattern></defs>`+h;
   placeTokens();
 }
-// Tokens: an HTML layer over the board, positioned in % of the board
-// Tokens sit toward the inner edge of a space, so the price/rent stays readable
+// Tokens: an HTML layer over the board, positioned in % of the board. They sit in the middle of the name area.
 function tokSpot(pos,j,n){ const r=cellRect(pos); let cx=r.x+r.w/2, cy=r.y+r.h/2;
-  if (r.side==="bot") cy=r.y+66; if (r.side==="top") cy=r.y+r.h-66; if (r.side==="lft") cx=r.x+r.w-66; if (r.side==="rgt") cx=r.x+66;
+  if (r.side==="bot") cy=r.y+84; if (r.side==="top") cy=r.y+r.h-84; if (r.side==="lft") cx=r.x+r.w-84; if (r.side==="rgt") cx=r.x+84;
   const off= n===1?[0,0] : [[-1,-1],[1,-1],[-1,1],[1,1]][j]||[0,0], d= r.side==="corner"?40:22;
-  return [(cx+off[0]*d)/1300*100, (cy+off[1]*d)/BH*100]; }
+  return [(cx+off[0]*d)/13, (cy+off[1]*d)/13]; }
 function placeTokens(){
   const L=$("toks"); L.innerHTML="";
   const at={}; S.players.forEach((p,k)=>{ if(!p.out){ const pos=shownPos?shownPos[k]:p.pos; (at[pos]=at[pos]||[]).push(k); } });
@@ -400,7 +383,11 @@ function placeTokens(){
     L.appendChild(t);
   });
 }
-function moveTok(k,pos){ const t=$("tok"+k); if(!t) return placeTokens(); const [x,y]=tokSpot(pos,0,1); t.style.left=x+"%"; t.style.top=y+"%"; }
+function moveTok(k,pos){ const t=$("tok"+k); if(!t) return placeTokens(); const [x,y]=tokSpot(pos,0,1); t.style.left=x+"%"; t.style.top=y+"%"; followTok(x,y); }
+// When you've zoomed the main board in, keep the moving token in view
+function followTok(x,y){ if (MAINZ.z<=1.02) return; const zs=$("bzoom"), W=zs.clientWidth*MAINZ.z, px=x/100*W, py=y/100*W, m=zs.clientWidth*0.18;
+  if (px<zs.scrollLeft+m||px>zs.scrollLeft+zs.clientWidth-m) zs.scrollLeft=px-zs.clientWidth/2;
+  if (py<zs.scrollTop+m||py>zs.scrollTop+zs.clientHeight-m) zs.scrollTop=py-zs.clientHeight/2; }
 
 function renderPlayers(){
   $("players").innerHTML=S.players.map((p,i)=>`<div class="pchip${i===S.cur&&!S.over?" turn":""}${p.out?" out":""}" data-p="${i}" style="--c:${p.color}">${avatarHTML(i)}<div style="min-width:0"><div class="nm">${p.human?"You":p.name}${p.jail?" 🏥":""}${p.cards?" 🎟️":""}</div><div class="cash">${p.out?"Out":money(p.cash)}</div></div></div>`).join("");
@@ -616,7 +603,7 @@ const groupLocked=i=>B[i].t==="st"&&PG.GROUPS[B[i].g].some(j=>S.houses[j]>0);
 const dot=i=>`<i style="background:${PG.GCOL[B[i].grp]}"></i>`;
 
 // ---------- Manage: zoomable board, tap a space to build, sell or mortgage ----------
-const MZ={z:1,sel:-1,tab:"board",table:false};
+const MZ={z:1,sel:-1,tab:"board",table:false}, MAINZ={z:1};
 function buildHint(i){ const me=ME(), s=B[i];
   if (s.t!=="st") return "";
   const g=PG.GROUPS[s.g];
@@ -682,36 +669,39 @@ function showManage(sel){
   if ($("mTbl")) $("mTbl").onclick=()=>{ MZ.table=!MZ.table; showManage(); };
   const zs=$("zsq");
   zs.querySelector("svg").addEventListener("click",e=>{ const g=e.target.closest("g[data-i]"); if (g){ MZ.table=false; showManage(+g.dataset.i); } });
-  setupZoom(zs);
+  setupZoom(zs,MZ,true);
   if (keep){ zs.scrollLeft=keep[0]; zs.scrollTop=keep[1]; }
-  $("zIn").onclick=()=>setZ(zs,MZ.z*1.5); $("zOut").onclick=()=>setZ(zs,MZ.z/1.5);
+  $("zIn").onclick=()=>setZ(zs,MZ,MZ.z*1.5); $("zOut").onclick=()=>setZ(zs,MZ,MZ.z/1.5);
 }
 // Zoom by resizing the board inside a scrolling box (same idea as Word Rack): panning is native scrolling, so it's smooth and cheap
-function setZ(zs,z,cx,cy){
+function setZ(zs,st,z,cx,cy){
   z=Math.max(1,Math.min(3.5,z)); const inn=zs.firstElementChild;
   if (cx==null){ cx=zs.clientWidth/2; cy=zs.clientHeight/2; }
-  const fx=(zs.scrollLeft+cx)/MZ.z, fy=(zs.scrollTop+cy)/MZ.z;
-  MZ.z=z; inn.style.setProperty("--z",z);
+  const fx=(zs.scrollLeft+cx)/st.z, fy=(zs.scrollTop+cy)/st.z;
+  st.z=z; inn.style.setProperty("--z",z);
   zs.scrollLeft=fx*z-cx; zs.scrollTop=fy*z-cy;
+  if (st.onZ) st.onZ();
 }
-function setupZoom(zs){
+// Pinch zooms just the board (not the whole page). Double-tap zooms too where a tap doesn't already do something.
+function setupZoom(zs,st,dbl){
   const dist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); let pinch=null, lastTap=0;
   zs.addEventListener("touchstart",e=>{
-    if (e.touches.length===2){ pinch={d:dist(e.touches[0],e.touches[1]),z:MZ.z}; e.preventDefault(); }
-    else if (e.touches.length===1){ const t=Date.now(); if (t-lastTap<300){ const r=zs.getBoundingClientRect(), p=e.touches[0]; setZ(zs,MZ.z>1.6?1:2.4,p.clientX-r.left,p.clientY-r.top); e.preventDefault(); lastTap=0; } else lastTap=t; }
+    if (e.touches.length===2){ pinch={d:dist(e.touches[0],e.touches[1]),z:st.z}; e.preventDefault(); }
+    else if (dbl && e.touches.length===1){ const t=Date.now(); if (t-lastTap<300){ const r=zs.getBoundingClientRect(), p=e.touches[0]; setZ(zs,st,st.z>1.6?1:2.4,p.clientX-r.left,p.clientY-r.top); e.preventDefault(); lastTap=0; } else lastTap=t; }
   },{passive:false});
   zs.addEventListener("touchmove",e=>{ if (!pinch||e.touches.length!==2) return; e.preventDefault();
-    const [a,b]=e.touches, r=zs.getBoundingClientRect(); setZ(zs,pinch.z*dist(a,b)/pinch.d,(a.clientX+b.clientX)/2-r.left,(a.clientY+b.clientY)/2-r.top); },{passive:false});
+    const [a,b]=e.touches, r=zs.getBoundingClientRect(); setZ(zs,st,pinch.z*dist(a,b)/pinch.d,(a.clientX+b.clientX)/2-r.left,(a.clientY+b.clientY)/2-r.top); },{passive:false});
   zs.addEventListener("touchend",e=>{ if (e.touches.length<2) pinch=null; });
   for (const ev of ["gesturestart","gesturechange","gestureend"]) zs.addEventListener(ev,e=>e.preventDefault(),{passive:false});
-  zs.addEventListener("wheel",e=>{ if (!e.ctrlKey) return; e.preventDefault(); const r=zs.getBoundingClientRect(); setZ(zs,MZ.z*Math.exp(-e.deltaY/200),e.clientX-r.left,e.clientY-r.top); },{passive:false});
+  zs.addEventListener("wheel",e=>{ if (!e.ctrlKey) return; e.preventDefault(); const r=zs.getBoundingClientRect(); setZ(zs,st,st.z*Math.exp(-e.deltaY/200),e.clientX-r.left,e.clientY-r.top); },{passive:false});
 }
 
 // ---------- Trade: tap spaces on a mini board to add them; cash steppers in the middle ----------
-function showTrade(pick){
+function showTrade(pick,preset){
   const me=ME(), cats=PG.alive(S).filter(q=>q!==me);
   if (!cats.length) return;
-  const tr={q:pick??cats[0], mine:new Set(), theirs:new Set(), give:0, get:0, msg:""};
+  const P=preset||{};
+  const tr={q:pick??cats[0], mine:new Set(P.mine||[]), theirs:new Set(P.theirs||[]), give:P.give||0, get:P.get||0, msg:""};
   const draw=()=>{
     const q=tr.q, cat=S.players[q];
     let ov="";
@@ -723,7 +713,7 @@ function showTrade(pick){
       } else ov+=dimCell(i,B[i].grp?.5:.55);
     }
     const listOf=set=>[...set].map(i=>`<button class="tchip" data-rm="${i}">${dot(i)}${B[i].n}<span>×</span></button>`).join("")||`<span class="tnone">Tap ${set===tr.mine?"your":cat.name+"'s"} spaces</span>`;
-    const cash=(k,p)=>`<div class="tcash">${money(tr[k])}<small> of ${money(S.players[p].cash)}</small></div><div class="tstep">${[-50,-10,10,50].map(d=>`<button data-c="${k}" data-d="${d}">${d>0?"+":"−"}${Math.abs(d)}</button>`).join("")}</div>`;
+    const cash=(k,p)=>`<div class="tcash"><span>${money(tr[k])}<small> of ${money(S.players[p].cash)}</small></span><button data-clr="${k}" ${tr[k]?"":"disabled"}>Clear</button></div><div class="tstep">${[-50,-10,10,50].map(d=>`<button data-c="${k}" data-d="${d}">${d>0?"+":"−"}${Math.abs(d)}</button>`).join("")}</div>`;
     const val=set=>[...set].reduce((a,i)=>a+(S.mort[i]?B[i].price/2:B[i].price),0);
     dialog(`<div class="mhead"><h2>Trade</h2><span></span><button class="btn" id="tX">Cancel</button></div>
       ${cats.length>1?`<div class="seg tcats" style="grid-template-columns:repeat(${cats.length},1fr)">${cats.map(c=>`<button data-q="${c}" class="${c===q?"on":""}">${avatarHTML(c)}${S.players[c].name}</button>`).join("")}</div>`:""}
@@ -738,6 +728,7 @@ function showTrade(pick){
     const D=$("dlg");
     D.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>showTrade(+b.dataset.q));
     D.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.rm; tr.mine.delete(i); tr.theirs.delete(i); tr.msg=""; draw(); });
+    D.querySelectorAll("[data-clr]").forEach(b=>b.onclick=()=>{ tr[b.dataset.clr]=0; tr.msg=""; draw(); });
     D.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ const k=b.dataset.c, max=k==="give"?S.players[me].cash:S.players[q].cash; tr[k]=Math.max(0,Math.min(max,tr[k]+(+b.dataset.d))); tr.msg=""; draw(); });
     D.querySelector(".tboard svg").addEventListener("click",e=>{ const g=e.target.closest("g[data-i]"); if(!g) return; const i=+g.dataset.i, o=S.owner[i];
       if (!B[i].grp) tr.msg=""; 
@@ -749,14 +740,33 @@ function showTrade(pick){
     $("tGo").onclick=()=>{
       const deal={a:me,b:q,aProps:[...tr.mine],bProps:[...tr.theirs],aCash:tr.give,bCash:tr.get};
       if (!PG.tradeValid(S,deal)){ tr.msg="Pick something to trade: tap spaces on the board or add cash."; draw(); return; }
-      let yes=PG.judgeTrade(S,q,deal,cat.level).ok;
-      if (cat.level===3) yes = PG.lookahead(S,q,[C=>PG.doTrade(C,deal),()=>{}])===0 && PG.judgeTrade(S,q,deal,2).gain>-50;
+      // Good enough → yes. Close → the cat names what would make it work. Far off → no.
+      // Expert (Mojito) also plays the deal out a few rounds ahead before saying yes.
+      const lv=cat.level, sim=d=>PG.lookahead(S,q,[C=>PG.doTrade(C,d),()=>{}])===0;
+      let yes=PG.judgeTrade(S,q,deal,lv).ok && (lv<3||sim(deal)), counter=null;
+      if (!yes){ counter=PG.counterOffer(S,q,deal,lv); if (counter && lv===3 && !sim(counter)) counter=null; }
+      if (counter){ showCounter(q,counter,()=>showTrade(q,{mine:[...tr.mine],theirs:[...tr.theirs],give:tr.give,get:tr.get})); return; }
       if (yes){ PG.doTrade(S,deal); S.events.length=0; save(); renderPlayers(); renderBoard(); dm(cat.cat,"catAccept",1);
         dialog(`<div class="brand">${avatarHTML(q,"cat")}<div><h2 style="margin:0">Deal!</h2><p style="margin:0">${cat.name} accepted your trade.</p></div></div><div class="stack"><button class="btn primary" id="tOk">Nice</button></div>`); $("tOk").onclick=()=>closeDialog(); }
-      else { dm(cat.cat,"catDecline",1); tr.msg=`<b>${cat.name} says no.</b> Try offering more.`; draw(); }
+      else { dm(cat.cat,"catDecline",1); tr.msg= PG.judgeTrade(S,q,deal,lv).ok ? `<b>${cat.name} thought it over and said no.</b>` : `<b>${cat.name} says no.</b> That's not even close.`; draw(); }
     };
   };
   draw();
+}
+// A cat's counter-offer to your trade: accept it as is, change it, or drop it
+function showCounter(q,c,back){
+  const me=ME(), cat=S.players[q];
+  const side=(props,cash)=>[...props.map(i=>`<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${PG.GCOL[B[i].grp]};margin-right:5px"></span>${B[i].n}`),cash?money(cash):""].filter(Boolean).join("<br>")||"Nothing";
+  const youGive= c.a===me ? [c.aProps,c.aCash] : [c.bProps,c.bCash], youGet= c.a===me ? [c.bProps,c.bCash] : [c.aProps,c.aCash];
+  dm(cat.cat,"catDecline",0.5);
+  dialog(`<div class="brand">${avatarHTML(q,"cat")}<div><h2 style="margin:0">${cat.name} has a counter-offer</h2><p style="margin:0">Close! This would work for ${cat.name}:</p></div></div>
+    <table class="res"><tr><td><b>You give</b></td><td></td></tr><tr><td>${side(...youGive)}</td><td></td></tr>
+      <tr><td><b>You get</b></td><td></td></tr><tr><td>${side(...youGet)}</td><td></td></tr></table>
+    <div class="stack"><button class="btn primary" id="cY">Accept</button><button class="btn" id="cE">Change it</button><button class="btn" id="cN">No thanks</button></div>`);
+  $("cY").onclick=()=>{ if (!PG.doTrade(S,c)) return closeDialog(); S.events.length=0; save(); renderPlayers(); renderBoard(); dm(cat.cat,"catAccept",1);
+    dialog(`<div class="brand">${avatarHTML(q,"cat")}<div><h2 style="margin:0">Deal!</h2><p style="margin:0">You traded with ${cat.name}.</p></div></div><div class="stack"><button class="btn primary" id="tOk">Nice</button></div>`); $("tOk").onclick=()=>closeDialog(); };
+  $("cE").onclick=()=>showTrade(q,{mine:youGive[0],theirs:youGet[0],give:youGive[1],get:youGet[1]});
+  $("cN").onclick=back;
 }
 function showOffer(){
   const d=S.offer, cat=S.players[d.a];
@@ -878,11 +888,11 @@ function showSettings(){
     dialog(`<h2>How to play</h2>
       <p>Roll and move around the board. Land on an unowned street, Laser Line or factory to buy it. If you pass, everyone bids for it at auction.</p>
       <p>Landing on someone else's property costs rent. Own a whole color set to double the base rent and build houses (evenly), then a hotel. Laser Lines pay more the more you own; factories charge 4× or 10× the dice.</p>
-      <p><b>Reading the board:</b> the color band on the inside edge is the street's set. Unowned spaces show their price. Owned spaces get a small tag in the owner's color at the bottom and show the rent they charge right now. Striped means mortgaged.</p>
+      <p><b>Reading the board:</b> the color band on the inside edge is the street's set. Unowned spaces show their price. Like a real board, every space faces the middle, so its bottom edge is the outside of the board. Owned spaces get a small tag in the owner's color at the bottom and show the rent they charge right now. Striped means mortgaged. Pinch the board to zoom in; ⤢ zooms back out.</p>
       <p><b>Vet's Office:</b> leave by rolling doubles, paying $50, or using a free card. After 3 tries you pay $50 automatically. Three doubles in a row sends you there too.</p>
       <p>Short on cash? Sell houses (half price back) or mortgage properties (half the price; pay back +10%). If you still can't pay, you're bankrupt.</p>
       <p><b>House rules</b> (auctions, the Nap Spot jackpot, double pay for landing on Breakfast Time, limited houses) are chosen before each game.</p>
-      <p><b>Trade</b> any time on your turn: pick a cat, tap your spaces and theirs on the little board to add them, and set cash in the middle. Cats may also offer you deals.</p>
+      <p><b>Trade</b> any time on your turn: pick a cat, tap your spaces and theirs on the little board to add them, and set cash in the middle. If your offer is close, the cat makes a counter-offer you can accept or change; if it's far off, they just say no. Cats may also offer you deals.</p>
       <p><b>Manage</b> shows the board with your spaces lit up: pinch or use −/+ to zoom, drag to look around, and tap a space to build, sell or mortgage. The List tab shows everything at once.</p>
       <p>Tap any space on the main board to see its card, and tap a player to see what they own.</p>
       <div class="stack"><button class="btn primary" id="rOk">Got it</button></div>`);
@@ -922,6 +932,9 @@ function showStats(){
 
 // ---------- Boot ----------
 buildBoard(); layoutBoard(); showDice([0,0],false);
+MAINZ.onZ=()=>$("zFit").classList.toggle("hidden",MAINZ.z<=1.02);
+setupZoom($("bzoom"),MAINZ,false);
+$("zFit").onclick=()=>setZ($("bzoom"),MAINZ,1);
 if ("serviceWorker" in navigator) window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
 document.addEventListener("visibilitychange",()=>{ if (document.hidden) clearTimeout(aiTimer); else if (S && !animating) scheduleAI(); });
 (function(){ const saved=readLocal(SAVE_KEY); if (saved && !saved.over) resume(saved); else showStart(); })();

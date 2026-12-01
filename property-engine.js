@@ -515,20 +515,70 @@
     if (lv>=1) for(let i=0;i<40;i++) if (S.mort[i]&&S.owner[i]===p&&canUnmortgage(S,p,i)&&S.players[p].cash-unmortCost(i)>keep*2+150) unmortgage(S,p,i);
     return built;
   }
-  // Would `p` (a cat) accept this deal? Returns {ok, gain}
-  function judgeTrade(S,p,d,lv){
-    const mine= p===d.a, giveProps= mine?d.aProps:d.bProps, getProps= mine?d.bProps:d.aProps;
-    const giveCash= (mine?d.aCash:d.bCash)||0, getCash=(mine?d.bCash:d.aCash)||0, other= mine?d.b:d.a;
-    let gain=getCash-giveCash;
-    for (const i of getProps) gain+=valueTo(S,p,i,lv);
-    for (const i of giveProps) gain-=valueTo(S,p,i,lv);
-    if (lv>=1){ // what the other side gains matters too
-      const sim=JSON.parse(JSON.stringify({owner:S.owner})); giveProps.forEach(i=>sim.owner[i]=other);
-      for (const i of giveProps) gain-=threatGain({...S,owner:sim.owner},other,i)*(lv===1?0.6:lv===2?0.9:1);
+  // ---------- Judging a trade ----------
+  // A cat looks at the whole deal at once: what it would own before vs after (sets counted as a whole, so
+  // getting the last two pieces of a set counts as finishing it), minus how much stronger the other player
+  // gets (a set they'd finish counts once), plus/minus cash.
+  const setBonus=g=>{ const sum=GROUPS[g].reduce((a,j)=>a+BOARD[j].price,0); return sum*0.6+180; };
+  function holdings(S,p,owner,lv){
+    let v=0;
+    for (const g of Object.keys(GROUPS)){
+      const G=GROUPS[g], mine=G.filter(j=>owner[j]===p); if (!mine.length) continue;
+      const rank= lv>=2?GROUP_RANK[g]:1, n=mine.length;
+      for (const j of mine){ v+=BOARD[j].price*rank; if (S.mort[j]) v-=BOARD[j].price*0.55; }
+      if (g==="rail") v+=40*n*(n-1);
+      else if (g==="util") v+=30*n*(n-1);
+      else {
+        const rivals=G.filter(j=>owner[j]>=0&&owner[j]!==p);
+        if (n===G.length) v+=setBonus(g)*rank;
+        else if (!rivals.length && n>1) v+=mine.reduce((a,j)=>a+BOARD[j].price,0)*0.35;
+        // Hard+: holding the one piece someone else needs is worth something (it blocks their set)
+        if (lv>=2 && n===1 && rivals.length===G.length-1 && new Set(rivals.map(j=>owner[j])).size===1) v+=BOARD[mine[0]].price*0.7;
+      }
     }
+    return v;
+  }
+  // How dangerous q's sets are (finished color sets; lots of Laser Lines)
+  function setThreat(q,owner,lv){
+    let t=0;
+    for (const g of Object.keys(GROUPS)){ const G=GROUPS[g], n=G.filter(j=>owner[j]===q).length;
+      if (g==="rail") t+=n>=2?30*(n-1)*n/2:0;
+      else if (g!=="util" && n===G.length) t+=setBonus(g)*(lv>=2?GROUP_RANK[g]:1); }
+    return t;
+  }
+  const THREAT_W=[0,0.6,0.85,1], NEED=[0,10,30,50];
+  // Would `p` (a cat) accept this deal? Returns {ok, gain, need}
+  function judgeTrade(S,p,d,lv){
+    const mine= p===d.a, other= mine?d.b:d.a;
+    const giveCash=(mine?d.aCash:d.bCash)||0, getCash=(mine?d.bCash:d.aCash)||0;
+    const after=S.owner.slice(); d.aProps.forEach(i=>after[i]=d.b); d.bProps.forEach(i=>after[i]=d.a);
+    let gain=holdings(S,p,after,lv)-holdings(S,p,S.owner,lv)+getCash-giveCash;
+    if (lv>=1) gain-=(setThreat(other,after,lv)-setThreat(other,S.owner,lv))*THREAT_W[lv];
     if (giveCash && S.players[p].cash-giveCash<(lv>=2?reserve(S,p,lv)*0.5:50)) gain-=200;
-    const need= lv===0 ? -40+rnd(60) : lv===1 ? 10 : lv===2 ? 30 : 50;
-    return {ok:gain>=need, gain};
+    const need= lv===0 ? -40+rnd(60) : NEED[lv];
+    return {ok:gain>=need, gain, need};
+  }
+  // When your offer is close, the cat names what would make it work: less cash from them, more cash from you,
+  // or one more of your properties. Returns the adjusted deal, or null if it isn't close (an outright no).
+  function counterOffer(S,p,d,lv){
+    const j=judgeTrade(S,p,d,lv); if (j.ok) return null;
+    const short=j.need-j.gain;
+    const size=[...d.aProps,...d.bProps].reduce((a,i)=>a+BOARD[i].price,0)+(d.aCash||0)+(d.bCash||0);
+    if (short>Math.max(150,size*0.45)) return null;                 // not even close
+    const human= p===d.b ? d.a : d.b, catIsB= p===d.b;
+    const cp=x=>({a:x.a,b:x.b,aProps:x.aProps.slice(),bProps:x.bProps.slice(),aCash:x.aCash||0,bCash:x.bCash||0});
+    const hk=catIsB?"aCash":"bCash", ck=catIsB?"bCash":"aCash", hp=catIsB?"aProps":"bProps";
+    const ok=c=>tradeValid(S,c)&&judgeTrade(S,p,c,lv).ok;
+    // 1) cash: cat pays less, then you pay more (rounded up to $10, with a little margin)
+    { const c=cp(d); let s=Math.ceil((short+5)/10)*10;
+      const cut=Math.min(c[ck],s); c[ck]-=cut; s-=cut;
+      if (s>0 && S.players[human].cash-c[hk]>=s){ c[hk]+=s; s=0; }
+      if (s<=0 && ok(c)) return c; }
+    // 2) one more of your properties (the cheapest one that makes it work)
+    const extra=[]; for (let i=0;i<40;i++) if (S.owner[i]===human && !d[hp].includes(i) && !(BOARD[i].t==="st"&&groupHasHouses(S,i))) extra.push(i);
+    extra.sort((a,b)=>BOARD[a].price-BOARD[b].price);
+    for (const i of extra){ const c=cp(d); c[hp].push(i); if (ok(c)) return c; }
+    return null;
   }
   // A cat looks for a deal: swap pieces so both finish a set, or buy the last piece with cash
   function proposeDeal(S,p,lv){
@@ -640,5 +690,5 @@
 
   root.PropGame={LAST_CAP,BOARD,GROUPS,GCOL,GNAME,MBOX,TJAR,JAIL,JAIL_FINE,newGame,answerOffer,roll,buy,decline,bid,pass,minBid,payJail,useCard,payDebt,bankrupt,endTurn,
     build,sellHouse,mortgage,unmortgage,canBuild,canSell,canMortgage,canUnmortgage,unmortCost,rentFor,ownsAll,netWorth,liquidValue,
-    tradeValid,doTrade,judgeTrade,lookahead,proposeDeal,noteDeclined,aiStep,aiBuild,alive,valueTo};
+    tradeValid,doTrade,judgeTrade,counterOffer,lookahead,proposeDeal,noteDeclined,aiStep,aiBuild,alive,valueTo};
 })(typeof window!=="undefined"?window:globalThis);
