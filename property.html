@@ -42,14 +42,14 @@
   #stage{flex:1;min-height:0;overflow:hidden;container-type:size;display:flex;align-items:center;justify-content:center}
   #boardWrap{position:relative;width:100cqmin;height:100cqmin;flex:0 0 auto;container-type:inline-size;user-select:none;-webkit-user-select:none}
   #board{display:block;width:100%;height:100%}
-  #board .bbg{fill:var(--boardBg)}
-  #board .cbg{fill:var(--cell);stroke:var(--cellLine);stroke-width:2}
-  #board .nm{fill:var(--nameInk);font-weight:700;text-anchor:middle;dominant-baseline:central}
-  #board .ic{text-anchor:middle;dominant-baseline:central}
-  #board .pr{fill:var(--priceInk);font-weight:700;text-anchor:middle;dominant-baseline:central}
-  #board .logo{fill:var(--ink);opacity:.13;font-weight:900;text-anchor:middle;letter-spacing:6px}
-  #board .hl{fill:none;stroke:#f2b705;stroke-width:9}
-  #gDyn{pointer-events:none}
+  .bsvg .bbg{fill:var(--boardBg)}
+  .bsvg .cbg{fill:var(--cell);stroke:var(--cellLine);stroke-width:2}
+  .bsvg .nm{fill:var(--nameInk);font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .bsvg .ic{text-anchor:middle;dominant-baseline:central}
+  .bsvg .pr{fill:var(--priceInk);font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .bsvg .logo{fill:var(--ink);opacity:.13;font-weight:900;text-anchor:middle;letter-spacing:6px}
+  .bsvg .hl{fill:none;stroke:#f2b705;stroke-width:9}
+  .bsvg .dyn,.bsvg .ov{pointer-events:none}
   #center{position:absolute;left:15.4%;top:15.4%;width:69.2%;height:69.2%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqw;padding:3cqw;text-align:center;pointer-events:none}
   .dice{display:flex;gap:2.5cqw}
   .die{width:10cqw;height:10cqw;background:#fffdf8;border-radius:22%;box-shadow:0 0.6cqw 0 rgba(0,0,0,.25);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:1.3cqw}
@@ -144,6 +144,44 @@
   .cols button.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
   .preview{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-top:8px}
   .preview .tokav{width:48px;height:48px;box-shadow:0 0 0 3px #fff,0 2px 6px rgba(0,0,0,.3)}
+  /* Manage + Trade screens */
+  .dcard.mview,.dcard.tview{display:flex;flex-direction:column;overflow:hidden}
+  .dcard.tview{overflow:auto}
+  .mhead{display:flex;align-items:center;gap:10px}
+  .mhead h2{margin:0;flex:1} .mhead b{font-size:18px;font-variant-numeric:tabular-nums} .mhead .btn{padding:8px 16px}
+  .mdebt,.mbank{margin:6px 0 0!important;text-align:center} .mdebt{color:#b23a26!important}
+  .zvp{flex:1;min-height:120px;container-type:size;display:flex;align-items:center;justify-content:center;position:relative}
+  .zsq{width:100cqmin;height:100cqmin;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:8px;border:1px solid var(--line);overscroll-behavior:contain}
+  .zin{width:calc(100% * var(--z,1));height:calc(100% * var(--z,1))}
+  .zin svg,.tboard svg{display:block;width:100%;height:100%}
+  .seg button.zb{font-size:20px;font-weight:800;padding:4px 0}
+  .mpanel{flex:0 0 auto;min-height:150px;max-height:42%;overflow:auto;margin-top:8px}
+  .mhint{text-align:center;margin:8px 4px!important}
+  .mdeed{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+  .mdeed .hd{position:relative;padding:9px 80px;color:#fff;font-weight:800;text-align:center;font-size:17px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .mdeed .hd button{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:5px 9px;border-radius:8px;border:none;background:rgba(255,255,255,.85);color:#2b2621;font-size:12px;font-weight:700;text-shadow:none}
+  .mdeed .ms{padding:8px 10px 2px;font-size:14px;text-align:center}
+  .mdeed .res{margin:0;padding:0 8px} .mdeed .res td{padding:4px 10px}
+  .macts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;padding:8px}
+  .macts button{padding:8px 4px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center}
+  .macts button small{font-size:12px;font-weight:600;opacity:.9}
+  .macts button:disabled{background:var(--panel);color:var(--muted);border-color:var(--line)}
+  .mdeed .mhint{margin:0 8px 8px!important;font-size:13px}
+  .mlist{flex:1;overflow:auto;min-height:0}
+  .tcats{margin:8px 0 2px} .tcats button{display:flex;align-items:center;justify-content:center;gap:6px} .tcats .av{width:22px;height:22px}
+  .tboard{position:relative;width:min(100%,56vh);aspect-ratio:1;margin:8px auto 0;container-type:inline-size;flex:0 0 auto}
+  .tctr{position:absolute;left:15.4%;top:15.4%;width:69.2%;height:69.2%;display:grid;grid-template-columns:1fr 1fr;gap:2cqw;padding:2cqw}
+  .tside{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-radius:2.5cqw;border:1px solid var(--line);border-top:1.2cqw solid var(--c);padding:1.8cqw}
+  .th{display:flex;align-items:center;gap:1.5cqw;font-weight:800;font-size:3.3cqw;margin-bottom:1.5cqw} .th .av{width:6cqw;height:6cqw}
+  .tl{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1cqw}
+  .tnone{font-size:2.9cqw;color:var(--muted);line-height:1.3}
+  .tchip{display:flex;align-items:center;gap:1.2cqw;padding:0.9cqw 1.2cqw;border-radius:1.6cqw;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:2.9cqw;font-weight:600;text-align:left;line-height:1.15}
+  .tchip i{flex:0 0 auto;width:2.2cqw;height:2.2cqw;border-radius:0.6cqw} .tchip span{margin-left:auto;color:var(--muted);padding-left:1cqw}
+  .tcash{font-size:4cqw;font-weight:800;margin-top:1.5cqw;font-variant-numeric:tabular-nums} .tcash small{font-size:2.6cqw;color:var(--muted);font-weight:600}
+  .tstep{display:grid;grid-template-columns:repeat(4,1fr);gap:0.8cqw;margin-top:1cqw}
+  .tstep button{padding:1.3cqw 0;border-radius:1.4cqw;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:2.7cqw;font-weight:700}
+  .tval{text-align:center;margin:8px 0 0!important}
+  .tmsg{text-align:center;min-height:20px;margin:4px 0 0!important;color:var(--ink)!important}
   #logList{margin:4px 0 0;padding-left:20px;font-size:13px} #logList li{margin:3px 0}
   textarea{width:100%;height:110px;font-size:12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px}
 </style>
@@ -158,7 +196,7 @@
   <div id="players"></div>
   <div id="stage">
     <div id="boardWrap">
-      <svg id="board" viewBox="0 0 1300 1300" preserveAspectRatio="none" aria-label="Board"><g id="gStatic"></g><g id="gDyn"></g></svg>
+      <svg id="board" class="bsvg" viewBox="0 0 1300 1300" preserveAspectRatio="none" aria-label="Board"><g id="gStatic"></g><g id="gDyn" class="dyn"></g></svg>
       <div id="center"><div class="dice"><div class="die" id="d0"></div><div class="die" id="d1"></div></div><div id="card"></div><div id="say"></div></div>
       <div id="toks"></div>
     </div>
@@ -414,7 +452,7 @@ function renderControls(){
   maybeSheet();
 }
 $("bTrade").onclick=()=>showTrade();
-$("bManage").onclick=()=>showManage();
+$("bManage").onclick=()=>openManage();
 $("bSet").onclick=()=>{ if (S) showSettings(); else showStart(); };
 // Tapping the dimmed board behind a pop-up just hides it so you can look around
 $("dialog").addEventListener("click",e=>{ if (e.target===$("dialog") && $("dialog").classList.contains("sheet")) lookAtBoard(); });
@@ -494,7 +532,7 @@ function dm(cat,kind,chance){
 
 // ---------- Dialogs ----------
 // kind: "" (centered), "sheet" (bottom sheet, board stays visible), "full" (whole screen)
-function dialog(html,kind){ const o=$("dialog");
+function dialog(html,kind,cardCls){ const o=$("dialog"); $("dlg").className="dcard "+(cardCls||"");
   // keep the space you're deciding on visible: if it's low on screen, the sheet goes on top
   if (kind==="sheet" && S){ const i=highlightSpace(); if (i>=0){ const r=cellRect(i), bx=$("board").getBoundingClientRect(); if (bx.top+(r.y+r.h/2)/BH*bx.height > innerHeight*0.55) kind="sheet up"; } }
   o.className="overlay "+(kind||""); $("dlg").innerHTML=html; $("dlg").scrollTop=0; }
@@ -532,7 +570,7 @@ function showLanding(full){
   $("lBuy").onclick=()=>confirmBuy(i);
   $("lPass").onclick=()=>act(()=>PG.decline(S));
   $("lDeed").onclick=()=>showLanding(!full);
-  $("lTrade").onclick=()=>showTrade(); $("lMan").onclick=()=>showManage(); $("lSet").onclick=()=>showSettings();
+  $("lTrade").onclick=()=>showTrade(); $("lMan").onclick=()=>openManage(); $("lSet").onclick=()=>showSettings();
 }
 function confirmBuy(i){
   const s=B[i], left=S.players[ME()].cash-s.price;
@@ -565,54 +603,157 @@ function showHoldings(p){
     <div class="stack"><button class="btn primary" id="hOk">Close</button></div>`);
   $("hOk").onclick=()=>closeDialog();
 }
-// Manage: build, sell, mortgage
-function showManage(){
-  const me=ME(), groups={};
-  for(let i=0;i<40;i++) if(S.owner[i]===me) (groups[B[i].grp]=groups[B[i].grp]||[]).push(i);
+// ---------- Board copies for the Trade and Manage screens ----------
+// The same drawing as the main board (names already fitted), plus an overlay layer for that screen
+function boardCopy(overlay){
+  return `<svg class="bsvg" viewBox="0 0 1300 ${BH}" preserveAspectRatio="none"><g>${$("gStatic").innerHTML}</g><g class="dyn">${$("gDyn").innerHTML}</g><g class="ov">${overlay}</g></svg>`;
+}
+const cellBox=(i,inset,extra)=>{ const r=cellRect(i), k=inset||0; return `<rect x="${r.x+k}" y="${r.y+k}" width="${r.w-2*k}" height="${r.h-2*k}" ${extra}/>`; };
+const dimCell=(i,a)=>cellBox(i,0,`fill="rgba(20,18,15,${a})"`);
+function checkBadge(i,col){ const r=cellRect(i), cx=r.x+r.w-26, cy=r.y+26;
+  return `<circle cx="${cx}" cy="${cy}" r="20" fill="${col}" stroke="#fff" stroke-width="4"/><path d="M${cx-9} ${cy} l6 7 l12 -14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`; }
+const groupLocked=i=>B[i].t==="st"&&PG.GROUPS[B[i].g].some(j=>S.houses[j]>0);
+const dot=i=>`<i style="background:${PG.GCOL[B[i].grp]}"></i>`;
+
+// ---------- Manage: zoomable board, tap a space to build, sell or mortgage ----------
+const MZ={z:1,sel:-1,tab:"board",table:false};
+function buildHint(i){ const me=ME(), s=B[i];
+  if (s.t!=="st") return "";
+  const g=PG.GROUPS[s.g];
+  if (!PG.ownsAll(S,me,s.g)) return `Own all ${g.length} ${PG.GNAME[s.g]} streets to build houses.`;
+  if (g.some(j=>S.mort[j])) return "Pay off the mortgages in this set before building.";
+  if (S.houses[i]>=5) return "This street has a hotel, the most you can build.";
+  if (S.rules&&S.rules.limited&&(S.houses[i]===4?S.bankHotels<=0:S.bankHouses<=0)) return `The bank is out of ${S.houses[i]===4?"hotels":"houses"}.`;
+  if (S.houses[i]>Math.min(...g.map(j=>S.houses[j]))) return "Build evenly: add a house to the other streets in this set first.";
+  if (S.players[me].cash<s.hc) return "Not enough cash to build.";
+  return "";
+}
+function managePanel(){
+  const me=ME(), i=MZ.sel;
+  if (i<0||!B[i].grp) return `<p class="mhint">Tap one of your spaces to build, sell or mortgage. Pinch or use + to zoom, drag to look around.</p>`;
+  const s=B[i], o=S.owner[i], mine=o===me, h=S.houses[i];
+  const status= S.mort[i] ? "Mortgaged" : o<0 ? `For sale · ${money(s.price)}` : `${s.t==="st"?(h===5?"Hotel":h?h+" house"+(h>1?"s":""):"No houses")+" · ":""}Rent now ${rentLabel(i)}`;
+  let acts="";
+  if (mine){
+    if (s.t==="st") acts+=`<button data-a="b" ${PG.canBuild(S,me,i)?"":"disabled"}>🏠 Build<small>${money(s.hc)}</small></button><button data-a="s" ${PG.canSell(S,me,i)?"":"disabled"}>Sell house<small>+${money(s.hc/2)}</small></button>`;
+    acts+= S.mort[i] ? `<button data-a="u" ${PG.canUnmortgage(S,me,i)?"":"disabled"}>Pay off<small>${money(PG.unmortCost(i))}</small></button>`
+                     : `<button data-a="m" ${PG.canMortgage(S,me,i)?"":"disabled"}>Mortgage<small>+${money(s.price/2)}</small></button>`;
+  }
+  const hint= mine ? (buildHint(i) || (!S.mort[i]&&!PG.canMortgage(S,me,i)?"Sell this set's houses before mortgaging.":"")) : "";
+  return `<div class="mdeed"><div class="hd" style="${headStyle(s.grp)}">${s.t!=="st"?s.icon+" ":""}${s.n}<button id="mTbl">${MZ.table?"Hide rents":"Rents"}</button></div>
+    <div class="ms">${mine?"Yours":o<0?"":who(o)+"'s"}${mine||o>=0?" · ":""}${status}</div>
+    ${MZ.table?`<table class="res">${rentRows(i)}<tr><td>Mortgage value</td><td>${money(s.price/2)}</td></tr></table>`:""}
+    ${acts?`<div class="macts">${acts}</div>`:""}${hint?`<p class="mhint">${hint}</p>`:""}</div>`;
+}
+function openManage(){ MZ.sel=-1; MZ.z=1; MZ.table=false; showManage(); }
+function showManage(sel){
+  const me=ME(), pl=S.players[me];
+  if (sel!==undefined) MZ.sel=sel;
+  const old=$("zsq"), keep=old?[old.scrollLeft,old.scrollTop]:null;
+  let ov="";
+  for (let i=0;i<40;i++){ if (S.owner[i]!==me) ov+=dimCell(i,B[i].grp?.38:.5); }
+  if (MZ.sel>=0) ov+=cellBox(MZ.sel,5,`class="hl" rx="6"`);
+  const d=S.phase==="debt"&&S.debts.length&&S.debts[0].who===me?S.debts[0]:null;
+  const groups={}; for(let i=0;i<40;i++) if(S.owner[i]===me) (groups[B[i].grp]=groups[B[i].grp]||[]).push(i);
   const keys=Object.keys(groups);
-  const body= keys.length ? keys.map(g=>`<div class="mg"><div class="gh" style="${headStyle(g)}">${PG.GNAME[g]}${g!=="rail"&&g!=="util"&&PG.ownsAll(S,me,g)?" · full set ✓":` · ${groups[g].length}/${PG.GROUPS[g].length}`}</div>
+  const list= keys.length ? keys.map(g=>`<div class="mg"><div class="gh" style="${headStyle(g)}">${PG.GNAME[g]}${g!=="rail"&&g!=="util"&&PG.ownsAll(S,me,g)?" · full set ✓":` · ${groups[g].length}/${PG.GROUPS[g].length}`}</div>
     ${groups[g].map(i=>`<div class="pr"><div class="n">${B[i].n}<small>${S.mort[i]?`Mortgaged · pay off ${money(PG.unmortCost(i))}`:S.houses[i]?(S.houses[i]===5?"Hotel":S.houses[i]+" house"+(S.houses[i]>1?"s":"")):"No houses"}${B[i].hc?` · house ${money(B[i].hc)}`:""}</small></div>
       ${B[i].t==="st"?`<button data-a="b" data-i="${i}" ${PG.canBuild(S,me,i)?"":"disabled"}>+🏠</button><button data-a="s" data-i="${i}" ${PG.canSell(S,me,i)?"":"disabled"}>−🏠</button>`:""}
       ${S.mort[i]?`<button data-a="u" data-i="${i}" ${PG.canUnmortgage(S,me,i)?"":"disabled"}>Pay off</button>`:`<button data-a="m" data-i="${i}" ${PG.canMortgage(S,me,i)?"":"disabled"}>Mortgage</button>`}</div>`).join("")}</div>`).join("")
     : `<p>You don't own any properties yet.</p>`;
-  dialog(`<h2>Manage · ${money(S.players[me].cash)}</h2>${S.rules&&S.rules.limited?`<p>Bank: <b>${S.bankHouses}</b> houses, <b>${S.bankHotels}</b> hotels left.</p>`:""}<p>Build evenly across a full color set. Selling a house gets half its cost back; mortgaging gets half the price (pay back +10%).</p>${body}<div class="stack"><button class="btn primary" id="mgOk">Done</button></div>`);
-  $("dlg").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.i, a=b.dataset.a, top=$("dlg").scrollTop;
-    ({b:PG.build,s:PG.sellHouse,m:PG.mortgage,u:PG.unmortgage})[a](S,me,i);
-    S.events.length=0; save(); renderPlayers(); renderBoard(); showManage(); $("dlg").scrollTop=top;
-  });
+  dialog(`<div class="mhead"><h2>Manage</h2><b>${money(pl.cash)}</b><button class="btn primary" id="mgOk">Done</button></div>
+    ${d?`<p class="mdebt">You owe <b>${money(d.amount)}</b>${d.amount>pl.cash?`: raise <b>${money(d.amount-pl.cash)}</b> more`:". You have enough now."}</p>`:""}
+    ${S.rules&&S.rules.limited?`<p class="mbank">Bank: ${S.bankHouses} houses, ${S.bankHotels} hotels left</p>`:""}
+    <div class="seg" style="grid-template-columns:1fr 1fr${MZ.tab==="board"?" 44px 44px":""};margin:6px 0"><button data-tab="board" class="${MZ.tab==="board"?"on":""}">🗺️ Board</button><button data-tab="list" class="${MZ.tab==="list"?"on":""}">📋 List</button>${MZ.tab==="board"?`<button id="zOut" class="zb" aria-label="Zoom out">−</button><button id="zIn" class="zb" aria-label="Zoom in">+</button>`:""}</div>
+    ${MZ.tab==="board"?`<div class="zvp"><div class="zsq" id="zsq"><div class="zin" style="--z:${MZ.z}">${boardCopy(ov)}</div></div>
+</div>
+      <div class="mpanel">${managePanel()}</div>`
+    :`<div class="mlist"><p>Build evenly across a full color set. Selling a house gets half its cost back; mortgaging gets half the price (pay back +10%).</p>${list}</div>`}`,"full","mview");
+  const D=$("dlg");
+  D.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ MZ.tab=b.dataset.tab; showManage(); });
   $("mgOk").onclick=()=>{ closeDialog(); render(); };
+  const doAct=(a,i)=>{ ({b:PG.build,s:PG.sellHouse,m:PG.mortgage,u:PG.unmortgage})[a](S,me,i); S.events.length=0; save(); renderPlayers(); renderBoard(); };
+  if (MZ.tab==="list"){
+    const L=D.querySelector(".mlist");
+    D.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{ const st=L.scrollTop; doAct(b.dataset.a,+b.dataset.i); showManage(); D.querySelector(".mlist").scrollTop=st; });
+    return;
+  }
+  D.querySelectorAll(".macts [data-a]").forEach(b=>b.onclick=()=>{ doAct(b.dataset.a,MZ.sel); showManage(); });
+  if ($("mTbl")) $("mTbl").onclick=()=>{ MZ.table=!MZ.table; showManage(); };
+  const zs=$("zsq");
+  zs.querySelector("svg").addEventListener("click",e=>{ const g=e.target.closest("g[data-i]"); if (g){ MZ.table=false; showManage(+g.dataset.i); } });
+  setupZoom(zs);
+  if (keep){ zs.scrollLeft=keep[0]; zs.scrollTop=keep[1]; }
+  $("zIn").onclick=()=>setZ(zs,MZ.z*1.5); $("zOut").onclick=()=>setZ(zs,MZ.z/1.5);
 }
-// Trade with a cat
+// Zoom by resizing the board inside a scrolling box (same idea as Word Rack): panning is native scrolling, so it's smooth and cheap
+function setZ(zs,z,cx,cy){
+  z=Math.max(1,Math.min(3.5,z)); const inn=zs.firstElementChild;
+  if (cx==null){ cx=zs.clientWidth/2; cy=zs.clientHeight/2; }
+  const fx=(zs.scrollLeft+cx)/MZ.z, fy=(zs.scrollTop+cy)/MZ.z;
+  MZ.z=z; inn.style.setProperty("--z",z);
+  zs.scrollLeft=fx*z-cx; zs.scrollTop=fy*z-cy;
+}
+function setupZoom(zs){
+  const dist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); let pinch=null, lastTap=0;
+  zs.addEventListener("touchstart",e=>{
+    if (e.touches.length===2){ pinch={d:dist(e.touches[0],e.touches[1]),z:MZ.z}; e.preventDefault(); }
+    else if (e.touches.length===1){ const t=Date.now(); if (t-lastTap<300){ const r=zs.getBoundingClientRect(), p=e.touches[0]; setZ(zs,MZ.z>1.6?1:2.4,p.clientX-r.left,p.clientY-r.top); e.preventDefault(); lastTap=0; } else lastTap=t; }
+  },{passive:false});
+  zs.addEventListener("touchmove",e=>{ if (!pinch||e.touches.length!==2) return; e.preventDefault();
+    const [a,b]=e.touches, r=zs.getBoundingClientRect(); setZ(zs,pinch.z*dist(a,b)/pinch.d,(a.clientX+b.clientX)/2-r.left,(a.clientY+b.clientY)/2-r.top); },{passive:false});
+  zs.addEventListener("touchend",e=>{ if (e.touches.length<2) pinch=null; });
+  for (const ev of ["gesturestart","gesturechange","gestureend"]) zs.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  zs.addEventListener("wheel",e=>{ if (!e.ctrlKey) return; e.preventDefault(); const r=zs.getBoundingClientRect(); setZ(zs,MZ.z*Math.exp(-e.deltaY/200),e.clientX-r.left,e.clientY-r.top); },{passive:false});
+}
+
+// ---------- Trade: tap spaces on a mini board to add them; cash steppers in the middle ----------
 function showTrade(pick){
   const me=ME(), cats=PG.alive(S).filter(q=>q!==me);
   if (!cats.length) return;
-  const q=pick??cats[0];
-  const tr={mine:new Set(),theirs:new Set(),give:0,get:0};
+  const tr={q:pick??cats[0], mine:new Set(), theirs:new Set(), give:0, get:0, msg:""};
   const draw=()=>{
-    const list=(p,set,key)=>{ const items=[]; for(let i=0;i<40;i++) if(S.owner[i]===p){ const locked=B[i].t==="st"&&PG.GROUPS[B[i].g].some(j=>S.houses[j]>0);
-        items.push(`<label class="${locked?"dis":""}"><input type="checkbox" data-k="${key}" data-i="${i}" ${set.has(i)?"checked":""} ${locked?"disabled":""}><span class="sw" style="background:${PG.GCOL[B[i].grp]}"></span>${B[i].n}${S.mort[i]?" (mortgaged)":""}</label>`); }
-      return items.join("")||`<p style="margin:4px 0">No properties.</p>`; };
-    const step=(key,max)=>`<div class="step">Cash: <button data-c="${key}" data-d="-50">−</button><b>${money(tr[key])}</b><button data-c="${key}" data-d="50">+</button><span style="color:var(--muted);font-size:12px">of ${money(max)}</span></div>`;
-    dialog(`<h2>Trade</h2>
-      ${cats.length>1?`<div class="seg" style="grid-template-columns:repeat(${cats.length},1fr)">${cats.map(c=>`<button data-q="${c}" class="${c===q?"on":""}">${S.players[c].name}</button>`).join("")}</div>`:""}
-      <div class="tcol"><h3>You give</h3>${list(me,tr.mine,"mine")}${step("give",S.players[me].cash)}</div>
-      <div class="tcol"><h3>${avatarHTML(q)} ${S.players[q].name} gives</h3>${list(q,tr.theirs,"theirs")}${step("get",S.players[q].cash)}</div>
-      <p id="tMsg"></p>
-      <div class="stack"><button class="btn primary" id="tGo">Propose trade</button><button class="btn" id="tX">Cancel</button></div>`);
-    $("dlg").querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>showTrade(+b.dataset.q));
-    $("dlg").querySelectorAll("input[data-k]").forEach(c=>c.onchange=()=>{ const set=tr[c.dataset.k]; const i=+c.dataset.i; c.checked?set.add(i):set.delete(i); });
-    $("dlg").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ const k=b.dataset.c, max=k==="give"?S.players[me].cash:S.players[q].cash; tr[k]=Math.max(0,Math.min(max,tr[k]+(+b.dataset.d))); draw(); });
+    const q=tr.q, cat=S.players[q];
+    let ov="";
+    for (let i=0;i<40;i++){ const o=S.owner[i];
+      if ((o===me||o===q) && B[i].grp){
+        if (groupLocked(i)) { ov+=dimCell(i,.45); const r=cellRect(i); ov+=`<text x="${r.x+r.w-24}" y="${r.y+24}" font-size="26" text-anchor="middle" dominant-baseline="central">🔒</text>`; }
+        else { ov+=cellBox(i,0,`fill="${S.players[o].color}" opacity=".2"`);
+          if ((o===me?tr.mine:tr.theirs).has(i)) ov+=cellBox(i,6,`fill="none" stroke="${S.players[o].color}" stroke-width="12" rx="8"`)+checkBadge(i,S.players[o].color); }
+      } else ov+=dimCell(i,B[i].grp?.5:.55);
+    }
+    const listOf=set=>[...set].map(i=>`<button class="tchip" data-rm="${i}">${dot(i)}${B[i].n}<span>×</span></button>`).join("")||`<span class="tnone">Tap ${set===tr.mine?"your":cat.name+"'s"} spaces</span>`;
+    const cash=(k,p)=>`<div class="tcash">${money(tr[k])}<small> of ${money(S.players[p].cash)}</small></div><div class="tstep">${[-50,-10,10,50].map(d=>`<button data-c="${k}" data-d="${d}">${d>0?"+":"−"}${Math.abs(d)}</button>`).join("")}</div>`;
+    const val=set=>[...set].reduce((a,i)=>a+(S.mort[i]?B[i].price/2:B[i].price),0);
+    dialog(`<div class="mhead"><h2>Trade</h2><span></span><button class="btn" id="tX">Cancel</button></div>
+      ${cats.length>1?`<div class="seg tcats" style="grid-template-columns:repeat(${cats.length},1fr)">${cats.map(c=>`<button data-q="${c}" class="${c===q?"on":""}">${avatarHTML(c)}${S.players[c].name}</button>`).join("")}</div>`:""}
+      <div class="tboard">${boardCopy(ov)}
+        <div class="tctr">
+          <div class="tside" style="--c:${S.players[me].color}"><div class="th">${avatarHTML(me)}You give</div><div class="tl">${listOf(tr.mine)}</div>${cash("give",me)}</div>
+          <div class="tside" style="--c:${cat.color}"><div class="th">${avatarHTML(q)}${cat.name} gives</div><div class="tl">${listOf(tr.theirs)}</div>${cash("get",q)}</div>
+        </div></div>
+      <p class="tval">List value: you give <b>${money(val(tr.mine)+tr.give)}</b> · you get <b>${money(val(tr.theirs)+tr.get)}</b></p>
+      <p class="tmsg" id="tMsg">${tr.msg}</p>
+      <div class="stack" style="margin-top:6px"><button class="btn primary" id="tGo">Propose trade to ${cat.name}</button></div>`,"full","tview");
+    const D=$("dlg");
+    D.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>showTrade(+b.dataset.q));
+    D.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.rm; tr.mine.delete(i); tr.theirs.delete(i); tr.msg=""; draw(); });
+    D.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ const k=b.dataset.c, max=k==="give"?S.players[me].cash:S.players[q].cash; tr[k]=Math.max(0,Math.min(max,tr[k]+(+b.dataset.d))); tr.msg=""; draw(); });
+    D.querySelector(".tboard svg").addEventListener("click",e=>{ const g=e.target.closest("g[data-i]"); if(!g) return; const i=+g.dataset.i, o=S.owner[i];
+      if (!B[i].grp) tr.msg=""; 
+      else if (o===me||o===q){ if (groupLocked(i)) tr.msg=`Sell the houses on the ${PG.GNAME[B[i].g]} set before trading it.`; else { const set=o===me?tr.mine:tr.theirs; set.has(i)?set.delete(i):set.add(i); tr.msg=""; } }
+      else if (o<0) tr.msg=`Nobody owns ${B[i].n} yet.`;
+      else tr.msg= S.players[o].out?"":`${B[i].n} belongs to ${S.players[o].name}. Pick ${S.players[o].name} above to trade with them.`;
+      draw(); });
     $("tX").onclick=()=>closeDialog();
     $("tGo").onclick=()=>{
       const deal={a:me,b:q,aProps:[...tr.mine],bProps:[...tr.theirs],aCash:tr.give,bCash:tr.get};
-      if (!PG.tradeValid(S,deal)){ $("tMsg").textContent="Pick something to trade."; return; }
-      const cat=S.players[q];
+      if (!PG.tradeValid(S,deal)){ tr.msg="Pick something to trade: tap spaces on the board or add cash."; draw(); return; }
       let yes=PG.judgeTrade(S,q,deal,cat.level).ok;
       if (cat.level===3) yes = PG.lookahead(S,q,[C=>PG.doTrade(C,deal),()=>{}])===0 && PG.judgeTrade(S,q,deal,2).gain>-50;
       if (yes){ PG.doTrade(S,deal); S.events.length=0; save(); renderPlayers(); renderBoard(); dm(cat.cat,"catAccept",1);
         dialog(`<div class="brand">${avatarHTML(q,"cat")}<div><h2 style="margin:0">Deal!</h2><p style="margin:0">${cat.name} accepted your trade.</p></div></div><div class="stack"><button class="btn primary" id="tOk">Nice</button></div>`); $("tOk").onclick=()=>closeDialog(); }
-      else { dm(cat.cat,"catDecline",1); $("tMsg").innerHTML=`<b>${cat.name} says no.</b> Try offering more.`; }
+      else { dm(cat.cat,"catDecline",1); tr.msg=`<b>${cat.name} says no.</b> Try offering more.`; draw(); }
     };
   };
   draw();
@@ -741,7 +882,9 @@ function showSettings(){
       <p><b>Vet's Office:</b> leave by rolling doubles, paying $50, or using a free card. After 3 tries you pay $50 automatically. Three doubles in a row sends you there too.</p>
       <p>Short on cash? Sell houses (half price back) or mortgage properties (half the price; pay back +10%). If you still can't pay, you're bankrupt.</p>
       <p><b>House rules</b> (auctions, the Nap Spot jackpot, double pay for landing on Breakfast Time, limited houses) are chosen before each game.</p>
-      <p><b>Trade</b> any time on your turn. Cats may also offer you deals. Tap any space to see its card, and tap a player to see what they own.</p>
+      <p><b>Trade</b> any time on your turn: pick a cat, tap your spaces and theirs on the little board to add them, and set cash in the middle. Cats may also offer you deals.</p>
+      <p><b>Manage</b> shows the board with your spaces lit up: pinch or use −/+ to zoom, drag to look around, and tap a space to build, sell or mortgage. The List tab shows everything at once.</p>
+      <p>Tap any space on the main board to see its card, and tap a player to see what they own.</p>
       <div class="stack"><button class="btn primary" id="rOk">Got it</button></div>`);
     $("rOk").onclick=showSettings;
   };

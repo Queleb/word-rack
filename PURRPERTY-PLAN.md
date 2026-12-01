@@ -56,7 +56,7 @@ Each build gets playtested before the next. The rules engine (`property-engine.j
 
 ## Build order (unchanged)
 1. ✅ **Done Nov 30 2026.** Board + UI shell (SVG board with names/prices, owner color bars, bottom bar, landing pop-up with buy confirmation, setup screen with token + color).
-2. Trade + Manage (tap-the-mini-board trade screen; zoom/pan Manage view with deeds, mortgage, building).
+2. ✅ **Done Nov 30 2026.** Trade + Manage (tap-the-mini-board trade screen; zoom/pan Manage view with deeds, mortgage, building).
 3. Camera + dice (tilt, zoom to tumbling dice, follow the token, ease back).
 4. Maps: Space → Cozy living room → Underwater (→ optional photo map).
 
@@ -80,3 +80,14 @@ Each build gets playtested before the next. The rules engine (`property-engine.j
 - Settings: resume, house rules (read-only), speed, smack talk, dark mode, history, how to play, stats, quit to main menu
   (the game stays saved and can be continued).
 - Tested at 390×844 and 375×667, light and dark, with automated full games (rounds and last-one-standing, all house rules on).
+
+## Build 2 notes (Nov 30 2026)
+- `boardCopy(overlay)` reuses the main board's drawn layers (names already fitted) plus a per-screen overlay; used by Trade and Manage.
+- **Trade** (full screen): cat picker with photos; mini board where your spaces and the chosen cat's are tinted in each owner's color and
+  everything else is dimmed. Tap to add/remove (✓ badge + outline); sets with houses show 🔒 and explain why. The board's middle holds
+  "You give / Cat gives" with removable chips and cash steppers (−50/−10/+10/+50). Shows list value both ways. Cat decisions unchanged.
+- **Manage** (full screen): Board / List tabs plus −/+ zoom buttons. Board tab = zoomable board (Word Rack's approach: the board is resized
+  inside a natively scrolling box, so panning is smooth and cheap; pinch, double-tap, ctrl+wheel on desktop). Your spaces are lit, others dimmed.
+  Tap a space: deed panel with status, rent now, Rents table toggle, Build / Sell house / Mortgage or Pay off, and a plain reason when
+  building isn't allowed (need full set, build evenly, mortgages, bank out, cash). Shows the debt you're raising money for.
+  List tab = the old compact list. Zoom/selection reset each time Manage opens.
