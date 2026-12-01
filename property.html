@@ -65,10 +65,9 @@
   #bzoom.cam #center{transform-style:preserve-3d}
   .die.d3{background:none;box-shadow:none;padding:0;display:block;position:relative;transform-style:preserve-3d;border-radius:0}
   .die.d3 .cube{position:absolute;inset:0;transform-style:preserve-3d}
-  .die.d3 .core{position:absolute;inset:3.5%;background:#ece6d8;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-  .die.d3 .cube.rest .core,.die.d3 .cube.rest .face:not(.up){display:none}
-  .die.d3 .face{position:absolute;inset:0;background:#fffdf8;border-radius:11%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:1.3cqw;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 0 0.25cqw rgba(0,0,0,.12)}
-  .die.d3 .face span{width:2cqw;height:2cqw;margin:auto;border-radius:50%;background:#2b2621;visibility:hidden}
+  .die.d3 .cube.rest .face:not(.up){display:none}
+  .die.d3 .face{position:absolute;inset:0;background:#fffdf8;border-radius:7%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:9%;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14),inset 0 -2px 3px rgba(0,0,0,.08)}
+  .die.d3 .face span{width:66%;height:66%;margin:auto;border-radius:50%;background:#2b2621;visibility:hidden}
   .die.d3 .face span.on{visibility:visible}
 
   .die{width:10cqw;height:10cqw;background:#fffdf8;border-radius:22%;box-shadow:0 0.6cqw 0 rgba(0,0,0,.25);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:1.3cqw}
@@ -541,7 +540,7 @@ const dieRz=[-8,11];
 const pipsHTML=v=>[...Array(9)].map((_,j)=>`<span${PIPS[v].includes(j)?' class="on"':""}></span>`).join("");
 function initDice(){
   [0,1].forEach(k=>{ const el=$("d"+k);
-    if (animOn()){ el.className="die d3"; el.innerHTML=`<div class="cube rest">${[1,2,3,4,5,6].map(n=>`<div class="core" data-f="${n}"></div><div class="face" data-f="${n}">${pipsHTML(n)}</div>`).join("")}</div>`; }
+    if (animOn()){ el.className="die d3"; el.innerHTML=`<div class="cube rest">${[1,2,3,4,5,6].map(n=>`<div class="face" data-f="${n}">${pipsHTML(n)}</div>`).join("")}</div>`; }
     else { el.className="die"; el.style.cssText=""; el.innerHTML="<span></span>".repeat(9); } });
   sizeDice();
 }
@@ -553,7 +552,7 @@ function sizeDice(){
   const S2=Math.round($("boardWrap").clientWidth*0.1); dieHalf=S2/2;
   [0,1].forEach(k=>{ const el=$("d"+k); el.style.width=el.style.height=S2+"px"; el.style.transform=`translateZ(${dieHalf}px)`;
     el.querySelectorAll(".face").forEach(f=>f.style.transform=`${FACE_TF[f.dataset.f]}translateZ(${dieHalf}px)`);
-    el.querySelectorAll(".core").forEach(f=>f.style.transform=`${FACE_TF[f.dataset.f]}translateZ(${(dieHalf*0.93).toFixed(1)}px)`); });
+  });
 }
 // At rest only the face showing the number is drawn (cheap, and nothing can poke out of a flat board)
 function restDice(on){ [0,1].forEach(k=>{ const c=$("d"+k).querySelector(".cube"); if (!c) return; c.classList.toggle("rest",on);
@@ -1057,7 +1056,7 @@ function showStats(){
 
 // ---------- Boot ----------
 buildBoard(); layoutBoard(); initDice(); showDice([0,0],false);
-MAINZ.onZ=()=>$("zFit").classList.toggle("hidden",MAINZ.z<=1.02);
+MAINZ.onZ=()=>{ $("zFit").classList.toggle("hidden",MAINZ.z<=1.02); sizeDice(); };
 setupZoom($("bzoom"),MAINZ,false);
 $("zFit").onclick=()=>setZ($("bzoom"),MAINZ,1);
 if ("serviceWorker" in navigator) window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
