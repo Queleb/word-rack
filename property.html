@@ -63,7 +63,7 @@
   #say{font-size:3.7cqw;line-height:1.35;max-width:94%;min-height:10cqw;color:var(--ink)}
   #card{display:none;background:#fffdf8;color:#2b2621;border-radius:2cqw;padding:2.5cqw 3cqw;font-size:3.5cqw;line-height:1.35;box-shadow:0 1cqw 3cqw rgba(0,0,0,.3);max-width:94%}
   #card b{display:block;font-size:2.9cqw;letter-spacing:.5px;color:#8a6a2a;margin-bottom:1cqw}
-  .tok{position:absolute;width:5.4%;aspect-ratio:1;margin:-2.7% 0 0 -2.7%;z-index:5;transition:left var(--step,90ms) linear,top var(--step,90ms) linear;pointer-events:none}
+  .tok{position:absolute;width:5.4%;aspect-ratio:1;margin:-2.7% 0 0 -2.7%;z-index:5;transition:left var(--step,90ms) linear,top var(--step,90ms) linear,transform var(--step,90ms) linear;pointer-events:none}
   .tok img,.tok .tokav{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;box-shadow:0 0 0 0.5cqw var(--c),0 0.5cqw 1cqw rgba(0,0,0,.45)}
   .tok .tokav{box-shadow:0 0 0 0.5cqw #fff,0 0.5cqw 1cqw rgba(0,0,0,.45)}
   /* Context line + bottom bar */
@@ -277,6 +277,9 @@ function cellRect(i){
 function cellTf(i){ const r=cellRect(i);
   return {bot:`translate(${r.x} ${r.y})`, top:`translate(${r.x+CW} ${r.y+CD}) rotate(180)`,
           lft:`translate(${r.x+CD} ${r.y}) rotate(90)`, rgt:`translate(${r.x} ${r.y+CW}) rotate(-90)`}[r.side]||""; }
+// Corners face the middle diagonally, between the two rows they join (like a real board)
+const CORNER_ANG={0:-45,10:45,20:135,30:-135};
+function cornerTf(i){ const r=cellRect(i), cx=r.x+100, cy=r.y+100; return `translate(${cx} ${cy}) rotate(${CORNER_ANG[i]}) scale(.9) translate(${-cx} ${-cy})`; }
 const iconOf=s=>s.icon;
 // Light set colours get dark header text so names stay readable
 const headStyle=g=>`background:${PG.GCOL[g]||"#6b5e50"}${g==="lightblue"||g==="yellow"?";color:#2b2621;text-shadow:none":""}`;
@@ -298,11 +301,11 @@ function buildBoard(){
     const r=cellRect(i), s=B[i], ic=iconOf(s);
     if (r.side==="corner"){
       const sub={go:"Collect $200"}[s.t]||"";
-      h+=`<g data-i="${i}"><rect class="cbg" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`;
+      h+=`<g data-i="${i}"><rect class="cbg" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/><g transform="${cornerTf(i)}">`;
       h+=`<text class="ic" x="${r.x+100}" y="${r.y+(sub?52:60)}" font-size="58">${ic}</text>`;
       h+=textLines(wrap(s.n,176,30),r.x+100,r.y+(sub?126:138),30,"nm",i);
       if (sub) h+=`<text class="pr" x="${r.x+100}" y="${r.y+176}" font-size="21">${sub}</text>`;
-      maxW[i]=176; h+=`</g>`; continue;
+      maxW[i]=176; h+=`</g></g>`; continue;
     }
     h+=`<g data-i="${i}" transform="${cellTf(i)}"><rect class="cbg" x="0" y="0" width="${CW}" height="${CD}"/>`;
     if (s.t==="st") h+=`<rect x="0" y="0" width="${CW}" height="${BAND}" fill="${PG.GCOL[s.g]}" stroke="var(--cellLine)" stroke-width="2"/>`;
@@ -361,9 +364,13 @@ function renderBoard(){
       if (n===5) g+=`<rect x="22" y="9" width="56" height="22" rx="4" fill="#c0392b" stroke="#fff" stroke-width="3"/>`;
       else for (let k=0;k<n;k++){ const cx=50+(k-(n-1)/2)*22; g+=`<rect x="${cx-8}" y="12" width="16" height="16" rx="2" fill="#2f9a58" stroke="#fff" stroke-width="2.5"/>`; } }
     if (g) h+=`<g transform="${cellTf(i)}">${g}</g>`;
-    if (s.t==="nap" && S.rules && S.rules.pot && S.pot) h+=`<text class="pr" x="${r.x+100}" y="${r.y+182}" font-size="24" style="fill:var(--nameInk)">${money(S.pot)}</text>`;
+    if (s.t==="nap" && S.rules && S.rules.pot && S.pot) h+=`<g transform="${cornerTf(i)}"><text class="pr" x="${r.x+100}" y="${r.y+190}" font-size="24" style="fill:var(--nameInk)">${money(S.pot)}</text></g>`;
     if (i===hl) h+=`<rect class="hl" x="${r.x+5}" y="${r.y+5}" width="${r.w-10}" height="${r.h-10}" rx="6"/>`;
   }
+  // A cat's trade offer to you: what they'd give in their color, what they want from you in yours
+  if (S.phase==="offer" && S.offer && !S.over){ const d=S.offer, mark=(i,c)=>{ const r=cellRect(i);
+      h+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${c}" opacity=".3"/><rect x="${r.x+6}" y="${r.y+6}" width="${r.w-12}" height="${r.h-12}" rx="8" fill="none" stroke="${c}" stroke-width="12"/>`; };
+    d.aProps.forEach(i=>mark(i,S.players[d.a].color)); d.bProps.forEach(i=>mark(i,S.players[d.b].color)); }
   $("gDyn").innerHTML=`<defs><pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="14" fill="rgba(0,0,0,.22)"/></pattern></defs>`+h;
   placeTokens();
 }
@@ -372,18 +379,23 @@ function tokSpot(pos,j,n){ const r=cellRect(pos); let cx=r.x+r.w/2, cy=r.y+r.h/2
   if (r.side==="bot") cy=r.y+84; if (r.side==="top") cy=r.y+r.h-84; if (r.side==="lft") cx=r.x+r.w-84; if (r.side==="rgt") cx=r.x+84;
   const off= n===1?[0,0] : [[-1,-1],[1,-1],[-1,1],[1,1]][j]||[0,0], d= r.side==="corner"?40:22;
   return [(cx+off[0]*d)/13, (cy+off[1]*d)/13]; }
+// Tokens turn to face the middle like the spaces they're on (corners diagonal). Each token keeps its own
+// running angle so it always turns the short way round.
+const tokAng={};
+function spaceAng(pos){ return pos===0?-45 : pos<10?0 : pos===10?45 : pos<20?90 : pos===20?135 : pos<30?180 : pos===30?225 : 270; }
+function turnTok(t,k,pos){ const cur=tokAng[k]??spaceAng(pos), tgt=spaceAng(pos); const a=cur+((tgt-cur)%360+540)%360-180; tokAng[k]=a; t.style.transform=`rotate(${a}deg)`; }
 function placeTokens(){
   const L=$("toks"); L.innerHTML="";
   const at={}; S.players.forEach((p,k)=>{ if(!p.out){ const pos=shownPos?shownPos[k]:p.pos; (at[pos]=at[pos]||[]).push(k); } });
   for (const pos in at) at[pos].forEach((k,j)=>{
     const t=document.createElement("div"); t.className="tok"; t.id="tok"+k;
-    const [x,y]=tokSpot(+pos,j,at[pos].length); t.style.left=x+"%"; t.style.top=y+"%";
+    const [x,y]=tokSpot(+pos,j,at[pos].length); t.style.left=x+"%"; t.style.top=y+"%"; turnTok(t,k,+pos);
     const p=S.players[k]; t.style.setProperty("--c",p.color);
     t.innerHTML= p.cat ? `<img src="${GameCats.img(p.cat)}" alt="">` : tokenDisc(p.token,p.color);
     L.appendChild(t);
   });
 }
-function moveTok(k,pos){ const t=$("tok"+k); if(!t) return placeTokens(); const [x,y]=tokSpot(pos,0,1); t.style.left=x+"%"; t.style.top=y+"%"; followTok(x,y); }
+function moveTok(k,pos){ const t=$("tok"+k); if(!t) return placeTokens(); const [x,y]=tokSpot(pos,0,1); t.style.left=x+"%"; t.style.top=y+"%"; turnTok(t,k,pos); followTok(x,y); }
 // When you've zoomed the main board in, keep the moving token in view
 function followTok(x,y){ if (MAINZ.z<=1.02) return; const zs=$("bzoom"), W=zs.clientWidth*MAINZ.z, px=x/100*W, py=y/100*W, m=zs.clientWidth*0.18;
   if (px<zs.scrollLeft+m||px>zs.scrollLeft+zs.clientWidth-m) zs.scrollLeft=px-zs.clientWidth/2;
@@ -431,7 +443,8 @@ function renderControls(){
       c=`<span>You owe <b>${money(d.amount)}</b>${short>0?`, <b>${money(short)}</b> short`:""}</span><button class="mini warn" id="cBroke">Bankrupt</button>`; break; }
     case "buy": setRoll("👀","Decide",true); R.onclick=()=>{ sheetHiddenKey=null; maybeSheet(); }; c=`<span>You landed on <b>${B[S.pending.i].n}</b>.</span>`; break;
     case "auction": setRoll("👀","Bid",true); R.onclick=()=>{ sheetHiddenKey=null; maybeSheet(); }; c=`<span>Auction: <b>${B[S.auction.i].n}</b></span>`; break;
-    case "offer": setRoll("👀","See offer",true); R.onclick=()=>{ sheetHiddenKey=null; maybeSheet(); }; c=`<span><b>${S.players[S.offer.a].name}</b> has an offer for you.</span>`; break;
+    case "offer": setRoll("👀","See offer",true); R.onclick=()=>{ sheetHiddenKey=null; maybeSheet(); }; { const sw=c=>`<i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${c};vertical-align:-1px"></i>`, o=S.players[S.offer.a];
+      c=`<span>${sw(o.color)} <b>${o.name}</b> gives · ${sw(pl.color)} <b>you</b> give</span>`; } break;
   }
   C.innerHTML=c;
   const on=(id,fn)=>{ const e=$(id); if(e) e.onclick=fn; };
@@ -451,7 +464,7 @@ function maybeSheet(){
   else if (S.phase==="auction") showAuction();
   else if (S.phase==="offer") showOffer();
 }
-function lookAtBoard(){ sheetHiddenKey=sheetKey(); closeDialog(); }
+function lookAtBoard(){ sheetHiddenKey=sheetKey(); closeDialog(); if (S) renderBoard(); }
 
 // ---------- The game loop: apply an action, animate what happened, then let cats act ----------
 async function act(fn){

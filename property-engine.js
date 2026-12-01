@@ -516,24 +516,25 @@
     return built;
   }
   // ---------- Judging a trade ----------
-  // A cat looks at the whole deal at once: what it would own before vs after (sets counted as a whole, so
-  // getting the last two pieces of a set counts as finishing it), minus how much stronger the other player
-  // gets (a set they'd finish counts once), plus/minus cash.
+  // A cat looks at the whole deal at once: land at its printed price (so a swap is first "squared" on land value),
+  // plus a bonus for any color set it would finish, minus a share of the bonus for any set the other player would
+  // finish (counted once), plus/minus cash. Hard+ lean a little toward the better sets (orange/red) but not heavily.
   const setBonus=g=>{ const sum=GROUPS[g].reduce((a,j)=>a+BOARD[j].price,0); return sum*0.6+180; };
+  const rankOf=(g,lv)=> lv>=2 ? 1+(GROUP_RANK[g]-1)*0.5 : 1;
   function holdings(S,p,owner,lv){
     let v=0;
     for (const g of Object.keys(GROUPS)){
       const G=GROUPS[g], mine=G.filter(j=>owner[j]===p); if (!mine.length) continue;
-      const rank= lv>=2?GROUP_RANK[g]:1, n=mine.length;
-      for (const j of mine){ v+=BOARD[j].price*rank; if (S.mort[j]) v-=BOARD[j].price*0.55; }
+      const n=mine.length;
+      for (const j of mine){ v+=BOARD[j].price; if (S.mort[j]) v-=BOARD[j].price*0.55; }
       if (g==="rail") v+=40*n*(n-1);
       else if (g==="util") v+=30*n*(n-1);
       else {
         const rivals=G.filter(j=>owner[j]>=0&&owner[j]!==p);
-        if (n===G.length) v+=setBonus(g)*rank;
+        if (n===G.length) v+=setBonus(g)*rankOf(g,lv);
         else if (!rivals.length && n>1) v+=mine.reduce((a,j)=>a+BOARD[j].price,0)*0.35;
-        // Hard+: holding the one piece someone else needs is worth something (it blocks their set)
-        if (lv>=2 && n===1 && rivals.length===G.length-1 && new Set(rivals.map(j=>owner[j])).size===1) v+=BOARD[mine[0]].price*0.7;
+        // Hard+: holding the one piece someone else needs is worth a bit (it blocks their set)
+        if (lv>=2 && n===1 && rivals.length===G.length-1 && new Set(rivals.map(j=>owner[j])).size===1) v+=BOARD[mine[0]].price*0.35;
       }
     }
     return v;
@@ -543,10 +544,14 @@
     let t=0;
     for (const g of Object.keys(GROUPS)){ const G=GROUPS[g], n=G.filter(j=>owner[j]===q).length;
       if (g==="rail") t+=n>=2?30*(n-1)*n/2:0;
-      else if (g!=="util" && n===G.length) t+=setBonus(g)*(lv>=2?GROUP_RANK[g]:1); }
+      else if (g!=="util" && n===G.length) t+=setBonus(g)*rankOf(g,lv); }
     return t;
   }
-  const THREAT_W=[0,0.6,0.85,1], NEED=[0,10,30,50];
+  // Tuned (Dec 1) so a swap where you each finish a set (your 2 light blues for their 2 oranges) costs about
+  // land difference + $60 (Medium), + $110 (Hard), + $175 (Expert).
+  const THREAT_W=[0,0.82,0.71,0.8], NEED=[0,10,30,50];
+  // A small, steady wobble per deal and turn, so asks vary a little (same answer if you ask again this turn)
+  function wobble(S,p,d){ const k=JSON.stringify([S.turnCount,p,d.aProps.slice().sort(),d.bProps.slice().sort()]); let h=7; for (const ch of k) h=(h*31+ch.charCodeAt(0))>>>0; return h; }
   // Would `p` (a cat) accept this deal? Returns {ok, gain, need}
   function judgeTrade(S,p,d,lv){
     const mine= p===d.a, other= mine?d.b:d.a;
@@ -555,11 +560,12 @@
     let gain=holdings(S,p,after,lv)-holdings(S,p,S.owner,lv)+getCash-giveCash;
     if (lv>=1) gain-=(setThreat(other,after,lv)-setThreat(other,S.owner,lv))*THREAT_W[lv];
     if (giveCash && S.players[p].cash-giveCash<(lv>=2?reserve(S,p,lv)*0.5:50)) gain-=200;
-    const need= lv===0 ? -40+rnd(60) : NEED[lv];
+    const need= lv===0 ? -40+rnd(60) : NEED[lv]+(wobble(S,p,d)%25)-10;
     return {ok:gain>=need, gain, need};
   }
-  // When your offer is close, the cat names what would make it work: less cash from them, more cash from you,
-  // or one more of your properties. Returns the adjusted deal, or null if it isn't close (an outright no).
+  // When your offer is close, the cat names what would make it work. Depending on the situation (and a coin flip)
+  // that's more cash, or one cheap property you only have one of in its set (with change back if it's worth more).
+  // Returns the adjusted deal, or null if it isn't close (an outright no).
   function counterOffer(S,p,d,lv){
     const j=judgeTrade(S,p,d,lv); if (j.ok) return null;
     const short=j.need-j.gain;
@@ -569,16 +575,31 @@
     const cp=x=>({a:x.a,b:x.b,aProps:x.aProps.slice(),bProps:x.bProps.slice(),aCash:x.aCash||0,bCash:x.bCash||0});
     const hk=catIsB?"aCash":"bCash", ck=catIsB?"bCash":"aCash", hp=catIsB?"aProps":"bProps";
     const ok=c=>tradeValid(S,c)&&judgeTrade(S,p,c,lv).ok;
-    // 1) cash: cat pays less, then you pay more (rounded up to $10, with a little margin)
+    // Option A: cash (the cat pays less first, then you pay more; rounded up to $10)
+    let cashDeal=null;
     { const c=cp(d); let s=Math.ceil((short+5)/10)*10;
       const cut=Math.min(c[ck],s); c[ck]-=cut; s-=cut;
       if (s>0 && S.players[human].cash-c[hk]>=s){ c[hk]+=s; s=0; }
-      if (s<=0 && ok(c)) return c; }
-    // 2) one more of your properties (the cheapest one that makes it work)
-    const extra=[]; for (let i=0;i<40;i++) if (S.owner[i]===human && !d[hp].includes(i) && !(BOARD[i].t==="st"&&groupHasHouses(S,i))) extra.push(i);
-    extra.sort((a,b)=>BOARD[a].price-BOARD[b].price);
-    for (const i of extra){ const c=cp(d); c[hp].push(i); if (ok(c)) return c; }
-    return null;
+      if (s<=0 && ok(c)) cashDeal=c; }
+    // Option B: one of your lone properties (you own just 1 in that set), cheapest first; the cat gives change if it's worth more
+    let propDeal=null;
+    const touched=new Set([...d.aProps,...d.bProps].map(i=>BOARD[i].grp));   // never ask for a piece of a set this deal is about
+    const lone=[]; for (let i=0;i<40;i++){ if (S.owner[i]!==human || d[hp].includes(i) || S.mort[i] || touched.has(BOARD[i].grp)) continue;
+      const s=BOARD[i]; if (s.t==="st"&&groupHasHouses(S,i)) continue;
+      if (GROUPS[s.grp].filter(k=>S.owner[k]===human).length===1) lone.push(i); }
+    lone.sort((a,b)=>BOARD[a].price-BOARD[b].price);
+    for (const i of lone){ const c=cp(d); c[hp].push(i); const jj=judgeTrade(S,p,c,lv); if (!jj.ok||!tradeValid(S,c)) continue;
+      const extra=Math.floor((jj.gain-jj.need-20)/10)*10;
+      if (extra>=10){ const c2=cp(c); const back=Math.min(extra,c2[hk]); c2[hk]-=back; const rest=extra-back;
+        if (rest>=10 && S.players[p].cash-rest>=150) c2[ck]+=rest;
+        propDeal= ok(c2)?c2:c; } else propDeal=c;
+      break; }
+    if (cashDeal && propDeal){
+      // short on cash after this deal? ask for the property; otherwise flip a (steady) coin
+      const left=S.players[human].cash-cashDeal[hk];
+      return left<200 || (wobble(S,p,d)>>5)%2 ? propDeal : cashDeal;
+    }
+    return cashDeal||propDeal||null;
   }
   // A cat looks for a deal: swap pieces so both finish a set, or buy the last piece with cash
   function proposeDeal(S,p,lv){

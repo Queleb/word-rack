@@ -99,21 +99,27 @@ Each build gets playtested before the next. The rules engine (`property-engine.j
 - **Pinch to zoom on the main board** (only the board zooms, like Word Rack): `#bzoom` scroll box around `#boardWrap`; ⤢ button
   appears while zoomed; when zoomed in, the view follows a moving token.
 - **Trade: Clear** buttons reset each side's cash to $0.
+- Tokens turn to face the middle like the space they're on (corners diagonal, always turning the short way); corner spaces are drawn
+  rotated 45° like a real board. A cat's trade offer is outlined on the board (their pieces in their color, yours in yours) with a legend.
 
-## How the cats judge trades (engine `judgeTrade`, rewritten Dec 1)
-The cat compares what it would own **after** the deal with **before**, looking at whole color sets (so two pieces that together
-finish a set count as finishing it):
-- each property = its price (Hard+ weight sets by how good they are: orange 1.25, red 1.15, light blue/yellow 1.05, … brown 0.8, factories 0.6);
-- finishing a set adds a set bonus (60% of the set's total price + $180); 2+ pieces with nobody else in the set adds a little;
-  Hard+ also value holding the one piece someone else needs (blocking); Laser Lines/factories are worth more together; mortgaged counts less;
-- cash counts dollar for dollar;
-- then subtracts how much stronger **you** get: any set you'd finish, counted once (× 0.6 Medium, × 0.85 Hard, × 1 Expert; Easy ignores this).
-It accepts if the result beats a small margin (Easy random, Medium +$10, Hard +$30, Expert +$50). Expert also plays the deal out a
-few rounds ahead (look-ahead) and only says yes if that agrees.
-- **Counter-offers (`counterOffer`)**: if it falls short by no more than ~45% of the deal's size (at least $150), the cat proposes the
-  fix: first less cash from the cat, then more cash from you (rounded up to $10), else one extra cheap property of yours. Further off = a flat no.
-- Old bug (why Sushi kept refusing): the old code valued each property separately against the current board, so the cat never saw that
-  your two light blues would finish its set, and it counted your finished orange set once **per orange** (double). With you owning the third
-  orange and Sushi the third light blue, swapping two light blues for two oranges needed about $780 cash (Medium) or $1,110 (Hard).
-  Now the same swap needs about $110 (Medium), $520 (Hard), $630 (Expert, who knows orange is the best set); offering less but
-  within reach gets a counter-offer instead of a flat no.
+## How the cats judge trades (engine `judgeTrade`, retuned Dec 1)
+The cat compares what it would own **after** the deal with **before**, looking at whole color sets:
+- land counts at its printed price, so a swap is first "squared" on land value; mortgaged land counts less; cash counts dollar for dollar;
+- finishing a set adds a set bonus (60% of the set's total price + $180). Hard+ lean slightly toward better sets (half of `GROUP_RANK`:
+  orange ×1.125 … brown ×0.9). 2+ pieces with nobody else in the set adds a little; Hard+ value holding the one piece someone needs (blocking);
+- then subtracts a share of the bonus for any set **you** would finish, counted once (Medium 0.82, Hard 0.71, Expert 0.8; Easy ignores it);
+- accepts if it comes out ahead by its margin (Medium ~$10, Hard ~$30, Expert ~$50, each with a steady ±$10–15 wobble per deal and turn,
+  so asks vary a little but asking again the same turn gets the same answer). Expert also plays the deal a few rounds ahead before saying yes.
+- **Target check:** your 2 light blues for their 2 oranges when each of you finishes a set = land difference ($160) plus about
+  $60–80 (Medium), $100–120 (Hard), $170–190 (Expert). Owner's targets were $50–70 / $90–125 / $150–200.
+- **Counter-offers (`counterOffer`):** if the offer falls short by no more than ~45% of the deal's size (at least $150), the cat proposes a fix,
+  either more cash (or less of its own) or one of your *lone* properties (you own only 1 in that set, unmortgaged, not from a set the
+  deal is about), cheapest that works, giving change back if it's worth more. If you'd be left under $200 it asks for the property;
+  otherwise a steady coin flip picks. Further off = a flat no.
+- History: the first version valued each property separately (missed that two pieces finish a set) and counted your new set once per
+  piece, so the swap needed ~$780 (Medium) / $1,110 (Hard). The first rewrite (also Dec 1) weighted set quality fully and asked $520 / $630
+  on Hard / Expert, which the owner found too harsh (it locks sets up).
+
+## Notes for Build 3 (from the owner, Dec 1)
+- The **game speed** setting must also control the camera/dice animation speed.
+- Add a Settings toggle to turn the **animations on/off** (off = today's flat board, no camera moves).
