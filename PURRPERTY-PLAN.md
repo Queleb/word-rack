@@ -57,7 +57,7 @@ Each build gets playtested before the next. The rules engine (`property-engine.j
 ## Build order (unchanged)
 1. ✅ **Done Nov 30 2026.** Board + UI shell (SVG board with names/prices, owner color bars, bottom bar, landing pop-up with buy confirmation, setup screen with token + color).
 2. ✅ **Done Nov 30 2026.** Trade + Manage (tap-the-mini-board trade screen; zoom/pan Manage view with deeds, mortgage, building).
-3. Camera + dice (tilt, zoom to tumbling dice, follow the token, ease back).
+3. ✅ **Done Nov 30 2026.** Camera + dice (tilt, zoom to tumbling dice, follow the token, ease back).
 4. Maps: Space → Cozy living room → Underwater (→ optional photo map).
 
 ## Build 1 notes (Nov 30 2026)
@@ -120,6 +120,17 @@ The cat compares what it would own **after** the deal with **before**, looking a
   piece, so the swap needed ~$780 (Medium) / $1,110 (Hard). The first rewrite (also Dec 1) weighted set quality fully and asked $520 / $630
   on Hard / Expert, which the owner found too harsh (it locks sets up).
 
-## Notes for Build 3 (from the owner, Dec 1)
-- The **game speed** setting must also control the camera/dice animation speed.
-- Add a Settings toggle to turn the **animations on/off** (off = today's flat board, no camera moves).
+
+## Build 3 notes (camera + dice)
+- **Camera** = one CSS transform on `#boardWrap` (`perspective() rotateX(tilt) scale() translate(focus)`), only while events play
+  (`camTo`, `camHome`, `camReset` in `property.html`). Sequence per roll: tilt 32° and zoom 1.45× on the middle → dice thrown →
+  swing to the token (2.1×), follow it space by space → hold → ease back to flat. Cards and long jumps (cards, Go to the Vet) ease back first.
+  At rest the transform is removed entirely (flat board, no 3D layers), so nothing costs anything while idle.
+- **Sharpness:** browsers draw a moving layer once at its starting size, so zooming that would blur. While the camera runs the board is
+  laid out 2.1× bigger (`RS`) and scaled down, so zooming in never goes past real resolution.
+- **Dice** are CSS 3D cubes (`initDice`, `throwDice`): thrown in from the bottom-left in a scripted arc (up, bounce, settle) with
+  Web Animations, spinning several turns and ending with the rolled faces up. `FACE_ROT` maps each value to the cube rotation.
+- **Game speed** scales everything (`K()` = step/95: slow ≈1.8×, normal 1×, fast ≈0.47×). Roll + move ≈ 3.4 s normal, 2.4 s fast, 5.8 s slow.
+- **Settings → Camera + dice animations** on/off (`prop-anim`; also on the setup screen). Off = the old flat dice and board.
+  Defaults to off if the phone asks for reduced motion.
+- Pinch zoom resets to 1× when the camera starts; pinching is ignored mid-animation.
