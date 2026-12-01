@@ -404,6 +404,9 @@ function showStats(){
 // ---------- Boot ----------
 buildDice();
 if ("serviceWorker" in navigator) window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+// When an update finishes downloading right after you open the app, reload once so you get it now (not next time)
+if ("serviceWorker" in navigator && navigator.serviceWorker.controller){ const t0=Date.now(); let done=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if (!done && Date.now()-t0<20000){ done=true; location.reload(); } }); }
 (function(){ const saved=readLocal(SAVE_KEY); if (saved && !saved.over) resume(saved); else showStart(); })();
 </script>
 </body>

@@ -1034,6 +1034,9 @@ MAINZ.onZ=()=>$("zFit").classList.toggle("hidden",MAINZ.z<=1.02);
 setupZoom($("bzoom"),MAINZ,false);
 $("zFit").onclick=()=>setZ($("bzoom"),MAINZ,1);
 if ("serviceWorker" in navigator) window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+// When an update finishes downloading right after you open the app, reload once so you get it now (not next time)
+if ("serviceWorker" in navigator && navigator.serviceWorker.controller){ const t0=Date.now(); let done=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if (!done && Date.now()-t0<20000){ done=true; location.reload(); } }); }
 document.addEventListener("visibilitychange",()=>{ if (document.hidden) clearTimeout(aiTimer); else if (S && !animating) scheduleAI(); });
 (function(){ const saved=readLocal(SAVE_KEY); if (saved && !saved.over) resume(saved); else showStart(); })();
 </script>

@@ -58,5 +58,9 @@ keep the offline cache list in `sw.js` updated (bump `CACHE`), and push to `main
 
 ## How updates are delivered
 GitHub is connected to Claude (Nov 2026), so Claude commits and pushes updates straight to `main`; GitHub Pages redeploys within a minute or two.
-On the phone, open the app once while online to pick up the update.
+On the phone, open the app while online: since Dec 1 the pages reload themselves once when an update finishes downloading in the first
+20 seconds, so the new version usually appears on that first open. `sw.js` fetches with `cache: "reload"`/`"no-cache"` so GitHub Pages'
+10-minute browser cache can't hand back stale files.
+**When bumping `CACHE` in a script, read the file before opening it for writing** (a one-liner that did both at once emptied `sw.js`
+from Build 2 until Dec 1, which broke offline play and updates).
 Fallback if that ever stops working: Claude sends a zip; unzip, then **Add file → Upload files** here, drag in every file, **Commit changes**.

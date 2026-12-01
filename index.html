@@ -91,6 +91,9 @@
   lab(); tb.onclick=()=>{ const t=document.documentElement.dataset.theme==="dark"?"light":"dark"; document.documentElement.dataset.theme=t; try{localStorage.setItem("wordrack-theme",t);}catch(e){} lab(); };
   try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
   if ("serviceWorker" in navigator) window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+// When an update finishes downloading right after you open the app, reload once so you get it now (not next time)
+if ("serviceWorker" in navigator && navigator.serviceWorker.controller){ const t0=Date.now(); let done=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if (!done && Date.now()-t0<20000){ done=true; location.reload(); } }); }
 </script>
 </body>
 </html>
