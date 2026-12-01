@@ -1,5 +1,5 @@
 // Word Rack offline support: keeps a copy of the game on the device.
-const CACHE = "gameroom-v21";
+const CACHE = "gameroom-v22";
 const FILES = ["./", "index.html", "wordrack.html", "hearts.html", "sudoku.html", "chess.html", "chess-engine.js", "dice.html", "dice-ai.js", "property.html", "property-engine.js", "cats.js", "words.txt", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "cat-sushi.jpg", "cat-squeex.jpg", "cat-mojito.jpg", "cat-glorg.jpg"];
 self.addEventListener("install", e => {
   // cache:"reload" skips the browser's own short-term cache, so an update always stores the newest files

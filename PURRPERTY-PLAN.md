@@ -131,6 +131,11 @@ The cat compares what it would own **after** the deal with **before**, looking a
 - **Dice** are CSS 3D cubes (`initDice`, `throwDice`): thrown in from the bottom-left in a scripted arc (up, bounce, settle) with
   Web Animations, spinning several turns and ending with the rolled faces up. `FACE_ROT` maps each value to the cube rotation.
 - **Game speed** scales everything (`K()` = step/95: slow ≈1.8×, normal 1×, fast ≈0.47×). Roll + move ≈ 3.4 s normal, 2.4 s fast, 5.8 s slow.
-- **Settings → Camera + dice animations** on/off (`prop-anim`; also on the setup screen). Off = the old flat dice and board.
+- **Settings → Camera + dice**: Full / My rolls / Off (`prop-anim` = "full" | "mine" | "off"; old "on" = full; also on the setup screen).
+  My rolls = camera + thrown dice only on your turns; cats' dice just change face. Off = the old flat dice and board.
   Defaults to off if the phone asks for reduced motion.
+- **iPhone fixes (Dec 1):** dice are sized in exact px (`sizeDice`) and lifted by half their size so no part is inside the board's
+  surface (Safari cut faces apart and edges poked out); faces have a small radius plus an inner core so corners don't gap; at rest only
+  the face showing the number is drawn (`restDice`). Tokens sit on a full-size layer lifted 3px above the board while the camera runs
+  (they vanished/flickered from z-fighting), and token elements are reused instead of rebuilt on every redraw (photo flicker).
 - Pinch zoom resets to 1× when the camera starts; pinching is ignored mid-animation.
