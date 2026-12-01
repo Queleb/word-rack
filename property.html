@@ -40,7 +40,14 @@
   .tokav svg{width:78%;height:78%}
   /* Stage: the board is as big as the space allows (square) */
   #stage{flex:1;min-height:0;overflow:hidden;container-type:size;display:flex;align-items:center;justify-content:center}
-  #stage{position:relative}
+  #stage{position:relative;overflow:hidden}
+  #bzoom{position:relative;z-index:1}
+  #room{position:absolute;left:0;top:0;transform-origin:50% 50%;pointer-events:none;z-index:0}
+  #room canvas{display:block;width:100%;height:100%}
+  #roomFx i{position:absolute;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:#fff;box-shadow:0 0 4px 1px rgba(200,230,255,.85);transition:opacity 1.4s}
+  #roomFx i.dim{opacity:.12}
+  body.map #bzoom.cam{overflow:visible}
+  body.map #bzoom{box-shadow:0 6px 18px rgba(0,0,0,.55)}
   #bzoom{width:100cqmin;height:100cqmin;flex:0 0 auto;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}
   #bzoom::-webkit-scrollbar{display:none}
   #boardWrap{position:relative;width:calc(100% * var(--z,1));height:calc(100% * var(--z,1));container-type:inline-size;user-select:none;-webkit-user-select:none}
@@ -114,6 +121,7 @@
   .seg{display:grid;gap:6px}
   .seg button{padding:9px 4px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-size:13.5px;font-weight:600;color:var(--ink)}
   .seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .seg button:disabled{opacity:.45}
   .stack{display:grid;gap:8px;margin-top:14px}
   .res{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
   .res td{padding:5px 4px;border-bottom:1px solid var(--line)}
@@ -215,6 +223,7 @@
   </div>
   <div id="players"></div>
   <div id="stage">
+    <div id="room" class="hidden"><canvas id="roomCv"></canvas><div id="roomFx"></div></div>
     <div id="bzoom"><div id="boardWrap">
       <svg id="board" class="bsvg" viewBox="0 0 1300 1300" preserveAspectRatio="none" aria-label="Board"><g id="gStatic"></g><g id="gDyn" class="dyn"></g></svg>
       <div id="center"><div class="dice"><div class="die" id="d0"></div><div class="die" id="d1"></div></div><div id="card"></div><div id="say"></div></div>
@@ -235,6 +244,7 @@
 
 <script src="cats.js"></script>
 <script src="property-engine.js"></script>
+<script src="maps.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -346,9 +356,33 @@ $("board").addEventListener("click",e=>{ const g=e.target.closest("g[data-i]"); 
 // Fit the board's zoom box (square) to the space between the players and the bottom bar
 function layoutBoard(){
   const st=$("stage"), w=st.clientWidth, hgt=st.clientHeight; if(!w||!hgt) return;
-  const sz=Math.min(w,hgt), z=$("bzoom").style; z.width=sz+"px"; z.height=sz+"px";
+  const M=curMap(), sz=Math.floor(Math.min(w,hgt)*(M?M.boardScale:1)), z=$("bzoom").style; z.width=sz+"px"; z.height=sz+"px";
+  if (M) placeRoom(M,sz,w,hgt);
   requestAnimationFrame(sizeDice);
 }
+// ---------- Rooms (maps.js): the illustrated room around the table ----------
+const MAP_KEY="prop-map";
+function mapId(){ try{ const v=localStorage.getItem(MAP_KEY); if (PropMaps.ready[v]) return v; }catch(e){} return "classic"; }
+const curMap=()=>PropMaps[mapId()]||null;
+function setMap(id){ try{ localStorage.setItem(MAP_KEY,id); }catch(e){} applyMap(); }
+let roomKey="", twTimer=null;
+function applyMap(){
+  const M=curMap(); document.body.classList.toggle("map",!!M); $("room").classList.toggle("hidden",!M);
+  $("stage").style.background= M ? M.bg : ""; roomKey=""; layoutBoard(); startTwinkle();
+}
+// The room canvas is centred on the board and painted once per size (resizes redraw it)
+function placeRoom(M,u,w,h){
+  const el=$("room"), W=PropMaps.W*u, H=PropMaps.H*u;
+  el.style.width=W+"px"; el.style.height=H+"px"; el.style.left=(w/2-W/2)+"px"; el.style.top=(h/2-H/2)+"px";
+  const key=mapId()+":"+u; if (key===roomKey) return; roomKey=key;
+  const cv=$("roomCv"), dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  const ctx=cv.getContext("2d"); ctx.setTransform(u*dpr,0,0,u*dpr,cv.width/2,cv.height/2); M.draw(ctx);
+  $("roomFx").innerHTML=(M.twinkles?M.twinkles():[]).map(([x,y])=>`<i style="left:${((x+PropMaps.W/2)/PropMaps.W*100).toFixed(2)}%;top:${((y+PropMaps.H/2)/PropMaps.H*100).toFixed(2)}%"></i>`).join("");
+}
+// Gentle twinkle: every few seconds a few stars fade in or out (no animation loop; pauses when the app is hidden)
+function startTwinkle(){ clearInterval(twTimer); if (!curMap()) return;
+  twTimer=setInterval(()=>{ if (document.hidden) return; const d=$("roomFx").children; for (let k=0;k<3&&d.length;k++) d[Math.floor(Math.random()*d.length)].classList.toggle("dim"); },3200); }
 let layoutT=null; const relayout=()=>{ clearTimeout(layoutT); layoutT=setTimeout(layoutBoard,60); };
 window.addEventListener("resize",relayout); window.addEventListener("load",relayout);
 // the stage can change size after the first paint (fonts, the players row, iOS bars), so re-measure whenever it does
@@ -521,14 +555,18 @@ function camTo(f,s,t,dur){
   const w=$("boardWrap"), zs=$("bzoom");
   if (!camActive){ camActive=true; if (MAINZ.z>1.02) setZ(zs,MAINZ,1); zs.classList.add("cam"); w.style.transition="none";
     sizeDice();
-    w.style.transform=camTf([50,50],1,0); void w.offsetWidth; }
+    w.style.transform=camTf([50,50],1,0); void w.offsetWidth;
+    if (curMap()){ const r=$("room"); r.style.transition="none"; r.style.transform=roomTf([50,50],1,0); void r.offsetWidth; } }
   const h=50/s; f=[Math.max(h,Math.min(100-h,f[0])),Math.max(h,Math.min(100-h,f[1]))];   // keep the view on the board
   w.style.transition=`transform ${dur}ms cubic-bezier(.45,.05,.25,1)`; w.style.transform=camTf(f,s,t);
+  if (curMap()){ const r=$("room"); r.style.transition=w.style.transition; r.style.transform=roomTf(f,s,t); }   // the room moves with the table
   return sleep(dur);
 }
+// Same camera for the room layer: it isn't laid out bigger, so it uses plain scale and a pixel offset
+function roomTf(f,s,t){ const W=$("bzoom").clientWidth||400; return `perspective(${Math.round(W*1.7)}px) rotateX(${t}deg) scale(${s}) translate(${((50-f[0])/100*W).toFixed(1)}px,${((50-f[1])/100*W).toFixed(1)}px)`; }
 function camTf(f,s,t){ const W=$("bzoom").clientWidth||400; return `perspective(${Math.round(W*1.7)}px) rotateX(${t}deg) scale(${(s/RS).toFixed(4)}) translate(${(50-f[0]).toFixed(2)}%,${(50-f[1]).toFixed(2)}%)`; }
 async function camHome(dur){ if (!camActive) return; await camTo([50,50],1,0,dur); camReset(); }
-function camReset(){ const w=$("boardWrap"); w.style.transition=""; w.style.transform=""; $("bzoom").classList.remove("cam"); camActive=false;
+function camReset(){ const w=$("boardWrap"), r=$("room"); w.style.transition=""; w.style.transform=""; r.style.transition=""; r.style.transform=""; $("bzoom").classList.remove("cam"); camActive=false;
   sizeDice(); restDice(true); }
 const TILT=32, RS=2.1;   // RS: how much bigger the board is laid out while the camera runs (= the closest zoom)
 const tokPct=pos=>tokSpot(pos,0,1);
@@ -947,6 +985,8 @@ function showStart(){
       ${vals.length?`<div class="seg" style="grid-template-columns:repeat(3,1fr);margin-top:6px">${vals.map(v=>`<button data-v="${v}" class="${v===val?"on":""}">${mode==="rounds"?v+" rounds":money(v)}</button>`).join("")}</div>`:`<p>If nobody's bankrupt by round ${PG.LAST_CAP}, the richest player wins.</p>`}
       <div class="lbl">House rules</div>
       ${RULE_INFO.map(([k,l,d])=>`<button class="hr${rules[k]?" on":""}" data-r="${k}"><span class="tg"></span><span><b>${l}</b><small>${d}</small></span></button>`).join("")}
+      <div class="lbl">Room</div>
+      <div class="seg" style="grid-template-columns:repeat(2,1fr)">${PropMaps.list.map(([id,nm,sub])=>`<button data-map="${id}" class="${mapId()===id?"on":""}" ${PropMaps.ready[id]?"":"disabled"}>${nm}<br><small style="font-weight:400;opacity:.75">${sub}</small></button>`).join("")}</div>
       <div class="lbl">Game speed</div>
       <div class="seg" style="grid-template-columns:repeat(3,1fr)">${["slow","normal","fast"].map(v=>`<button data-sp="${v}" class="${v===speed?"on":""}">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}</div>
       <div class="lbl">Camera + dice</div>
@@ -959,7 +999,7 @@ function showStart(){
     const q=(sel,fn)=>$("dlg").querySelectorAll(sel).forEach(b=>b.onclick=()=>{ fn(b); draw(); });
     q("[data-tk]",b=>{ mine.token=b.dataset.tk; writeLocal(ME_KEY,mine); }); q("[data-col]",b=>{ mine.color=b.dataset.col; writeLocal(ME_KEY,mine); });
     q("[data-n]",b=>n=+b.dataset.n); q("[data-lv]",b=>level=+b.dataset.lv); q("[data-m]",b=>mode=b.dataset.m); q("[data-v]",b=>val=+b.dataset.v);
-    q("[data-sp]",b=>setSpeed(b.dataset.sp)); q("[data-talk]",b=>setTalk(b.dataset.talk==="1")); q("[data-anim]",b=>setAnim(b.dataset.anim));
+    q("[data-sp]",b=>setSpeed(b.dataset.sp)); q("[data-talk]",b=>setTalk(b.dataset.talk==="1")); q("[data-anim]",b=>setAnim(b.dataset.anim)); q("[data-map]",b=>setMap(b.dataset.map));
     q("[data-r]",b=>{ rules[b.dataset.r]=!rules[b.dataset.r]; writeLocal(RULES_KEY,rules); });
     $("sNew").onclick=()=>newGame(n,level,mode,val,mine);
     $("sStats").onclick=()=>{ statsBack=showStart; showStats(); };
@@ -986,6 +1026,7 @@ function showSettings(){
     <button class="btn primary" id="mBack">Resume</button>
     <button class="btn" id="mRulesH">House rules for this game</button>
     <button class="btn" id="mSpeed">Game speed: ${speed[0].toUpperCase()+speed.slice(1)}</button>
+    <button class="btn" id="mMap">Room: ${PropMaps.list.find(m=>m[0]===mapId())[1]}</button>
     <button class="btn" id="mAnim">Camera + dice: ${CAM_MODES[camMode()]}${camMode()==="full"?" 🎬":""}</button>
     <button class="btn" id="mTalk">Cat smack talk: ${talkOn()?"On 😼":"Off 😶"}</button>
     <button class="btn" id="mTheme">${document.documentElement.dataset.theme==="dark"?"☀️ Light mode":"🌙 Dark mode"}</button>
@@ -997,6 +1038,7 @@ function showSettings(){
   $("mBack").onclick=()=>closeDialog();
   $("mRulesH").onclick=()=>{ const r=S.rules||{auction:true}; dialog(`<h2>House rules</h2><p style="color:var(--ink);line-height:1.8">${rulesSummary(r)}</p><p>House rules are set when a game starts and can't be changed mid-game.</p>${r.limited?`<p>Bank has <b>${S.bankHouses}</b> houses and <b>${S.bankHotels}</b> hotels left.</p>`:""}${r.pot?`<p>Nap Spot jackpot: <b>${money(S.pot||0)}</b></p>`:""}<div class="stack"><button class="btn primary" id="hrOk">Back</button></div>`); $("hrOk").onclick=showSettings; };
   $("mSpeed").onclick=()=>{ setSpeed({slow:"normal",normal:"fast",fast:"slow"}[speed]); showSettings(); };
+  $("mMap").onclick=()=>{ const ids=PropMaps.list.map(m=>m[0]).filter(id=>PropMaps.ready[id]); setMap(ids[(ids.indexOf(mapId())+1)%ids.length]); showSettings(); };
   $("mAnim").onclick=()=>{ setAnim({full:"mine",mine:"off",off:"full"}[camMode()]); showSettings(); };
   $("mTalk").onclick=()=>{ setTalk(!talkOn()); if(!talkOn()) $("dm").classList.remove("show"); showSettings(); };
   $("mTheme").onclick=()=>{ const t=document.documentElement.dataset.theme==="dark"?"light":"dark"; document.documentElement.dataset.theme=t; try{localStorage.setItem("wordrack-theme",t);}catch(e){} showSettings(); };
@@ -1012,6 +1054,7 @@ function showSettings(){
       <p>Roll and move around the board. Land on an unowned street, Laser Line or factory to buy it. If you pass, everyone bids for it at auction.</p>
       <p>Landing on someone else's property costs rent. Own a whole color set to double the base rent and build houses (evenly), then a hotel. Laser Lines pay more the more you own; factories charge 4× or 10× the dice.</p>
       <p><b>Reading the board:</b> the color band on the inside edge is the street's set. Unowned spaces show their price. Like a real board, every space faces the middle, so its bottom edge is the outside of the board. Owned spaces get a small tag in the owner's color at the bottom and show the rent they charge right now. Striped means mortgaged. Pinch the board to zoom in; ⤢ zooms back out.</p>
+      <p><b>Room:</b> pick where the table sits on the setup screen or in Settings (Classic or Space station; more rooms coming).</p>
       <p><b>Camera:</b> when anyone rolls, the table tilts toward the dice, then follows the token around the board and eases back. Game speed sets how fast. Settings → Camera + dice: Full (every roll), My rolls (only yours, so the cats' turns are quick) or Off.</p>
       <p><b>Vet's Office:</b> leave by rolling doubles, paying $50, or using a free card. After 3 tries you pay $50 automatically. Three doubles in a row sends you there too.</p>
       <p>Short on cash? Sell houses (half price back) or mortgage properties (half the price; pay back +10%). If you still can't pay, you're bankrupt.</p>
@@ -1055,7 +1098,7 @@ function showStats(){
 }
 
 // ---------- Boot ----------
-buildBoard(); layoutBoard(); initDice(); showDice([0,0],false);
+buildBoard(); applyMap(); initDice(); showDice([0,0],false);
 MAINZ.onZ=()=>{ $("zFit").classList.toggle("hidden",MAINZ.z<=1.02); sizeDice(); };
 setupZoom($("bzoom"),MAINZ,false);
 $("zFit").onclick=()=>setZ($("bzoom"),MAINZ,1);

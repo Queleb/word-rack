@@ -58,7 +58,7 @@ Each build gets playtested before the next. The rules engine (`property-engine.j
 1. ✅ **Done Nov 30 2026.** Board + UI shell (SVG board with names/prices, owner color bars, bottom bar, landing pop-up with buy confirmation, setup screen with token + color).
 2. ✅ **Done Nov 30 2026.** Trade + Manage (tap-the-mini-board trade screen; zoom/pan Manage view with deeds, mortgage, building).
 3. ✅ **Done Nov 30 2026.** Camera + dice (tilt, zoom to tumbling dice, follow the token, ease back).
-4. Maps: Space → Cozy living room → Underwater (→ optional photo map).
+4. Maps: ✅ **Space done Dec 1 2026** → Cozy living room → Underwater (→ optional photo map).
 
 ## Build 1 notes (Nov 30 2026)
 - Board is a square SVG drawn by `buildBoard()` in `property.html`: 1300 × 1300 units, corners 200, spaces 100 × 200.
@@ -139,3 +139,17 @@ The cat compares what it would own **after** the deal with **before**, looking a
   the face showing the number is drawn (`restDice`). Tokens sit on a full-size layer lifted 3px above the board while the camera runs
   (they vanished/flickered from z-fighting), and token elements are reused instead of rebuilt on every redraw (photo flicker).
 - Pinch zoom resets to 1× when the camera starts; pinching is ignored mid-animation.
+
+## Build 4 notes (rooms / maps)
+- `maps.js` holds the rooms. Each room is drawn ONCE onto a canvas (`#roomCv`, device pixel ratio capped at 2) in the same plane as the
+  table, top-down, in board-width units (0,0 = board middle; canvas covers x ±1.2, y ±1.4). On a portrait phone you see about
+  x ±0.55, y ±0.85 when zoomed out, so the interesting bits go above and below the board.
+- With a room on, the board is 90% of the stage width (`boardScale`) so the table rim shows. The room layer (`#room`) is centred on the
+  board and gets the **same camera transform** (`roomTf`: same perspective/tilt/zoom, offset in px since it isn't laid out bigger), set
+  at the same moment with the same transition, so table and room move as one scene. `#bzoom` stops clipping while the camera runs.
+- **Space station:** metal deck with plates and rivets, glowing guide lights, four corner consoles, a dark table with a cyan rim, and
+  four observation windows: Earth (top), Moon (bottom), a nebula (left) and a ringed planet (right; the side windows show when the camera
+  pans). Twinkle = ~15 tiny star dots that fade in/out a few at a time every 3.2 s (CSS opacity transition, no animation loop, skipped
+  when the app is hidden).
+- Picker: setup screen "Room" (Living room / Underwater shown as "Coming soon") and Settings → Room (`prop-map`).
+- Adding a room: write `drawX(ctx)` (+ optional `twinkles()`), add it to `PropMaps` with `bg`/`boardScale`, mark it `ready`.
