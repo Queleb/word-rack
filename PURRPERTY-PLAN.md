@@ -114,5 +114,6 @@ few rounds ahead (look-ahead) and only says yes if that agrees.
   fix: first less cash from the cat, then more cash from you (rounded up to $10), else one extra cheap property of yours. Further off = a flat no.
 - Old bug (why Sushi kept refusing): the old code valued each property separately against the current board, so the cat never saw that
   your two light blues would finish its set, and it counted your finished orange set once **per orange** (double). With you owning the third
-  orange and Sushi the third light blue, swapping two light blues for two oranges needed roughly $800+ (Medium) to over $1,000 (Hard).
-  Now the same swap needs about $120 (Medium), ~$400 (Hard), ~$600 (Expert, who knows orange is the best set).
+  orange and Sushi the third light blue, swapping two light blues for two oranges needed about $780 cash (Medium) or $1,110 (Hard).
+  Now the same swap needs about $110 (Medium), $520 (Hard), $630 (Expert, who knows orange is the best set); offering less but
+  within reach gets a counter-offer instead of a flat no.
