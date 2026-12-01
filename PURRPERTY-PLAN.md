@@ -61,12 +61,15 @@ Each build gets playtested before the next. The rules engine (`property-engine.j
 4. Maps: Space → Cozy living room → Underwater (→ optional photo map).
 
 ## Build 1 notes (Nov 30 2026)
-- Board is an SVG drawn by `buildBoard()` in `property.html`: corners 200 units, spaces 100 × 200. In portrait it stretches taller
-  (`BH` up to 1950 units, side spaces `SH` tall) to use the phone's spare height; `layoutBoard()` sizes it on load/resize.
+- Board is a square SVG drawn by `buildBoard()` in `property.html`: 1300 × 1300 units, corners 200, spaces 100 × 200.
+  (A taller portrait board was tried and dropped Dec 1: the owner prefers square, leaving spare height for UI.)
+  `layoutBoard()` sizes it to the space between the players row and the bottom bar, re-measured by a ResizeObserver
+  (on iPhone the first measurement could be too big and the board covered the players row).
   Static layer (cells, names, icons, color bands) is drawn once and names are shrunk to fit with `getComputedTextLength`;
   the dynamic layer (owner bars, houses, price/rent, mortgage stripes, highlight) redraws on each render.
-- Reading the board: color band on the inner edge = set; unowned spaces show the price; owned spaces get an owner-color bar on the
-  outer edge and show the rent they charge now; stripes = mortgaged. Tokens sit toward the inner edge so the price/rent stays visible.
+- Reading the board: color band on the inner edge = set; unowned spaces show the price; owned spaces get a small owner-color tag at the
+  bottom of the space (owner's request Dec 1, instead of a full strip) and show the rent they charge now; stripes = mortgaged.
+  Names on the side columns are limited to 2 lines (text shrinks a little if needed). Tokens sit toward the inner edge so the price/rent stays visible.
 - Bottom bar: Roll (becomes End turn / Pay / Decide / Bid / Results), Trade, Manage, Settings. A context line above it holds
   extra buttons (Pay $50 / free card at the Vet, Bankrupt).
 - Landing pop-up is a sheet (moves to the top when the space is low on screen): Buy → "Buy X? You'll have $Y left" → Yes / Not yet;

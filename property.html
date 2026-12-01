@@ -39,7 +39,7 @@
   .tokav{display:flex;align-items:center;justify-content:center;background:var(--c);color:#fff;border-radius:50%}
   .tokav svg{width:78%;height:78%}
   /* Stage: the board is as big as the space allows (square) */
-  #stage{flex:1;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center}
+  #stage{flex:1;min-height:0;overflow:hidden;container-type:size;display:flex;align-items:center;justify-content:center}
   #boardWrap{position:relative;width:100cqmin;height:100cqmin;flex:0 0 auto;container-type:inline-size;user-select:none;-webkit-user-select:none}
   #board{display:block;width:100%;height:100%}
   #board .bbg{fill:var(--boardBg)}
@@ -215,7 +215,7 @@ function avatarHTML(i,cls){ const p=S.players[i];
   return `<div class="${cls||"av"} tokav" style="--c:${p.color}">${tokenSVG(p.token)}</div>`; }
 
 // ---------- Board geometry (SVG units: board is 1300 × 1300, corners 200, spaces 100 × 200) ----------
-const CW=100, CD=200, BAND=40, STRIP=28;
+const CW=100, CD=200, BAND=40;
 // Portrait phones have spare height, so the board stretches taller: BH = board height, SH = height of a side space
 let BH=1300, SH=100;
 function cellRect(i){
@@ -230,7 +230,6 @@ function cellRect(i){
 }
 // The colour band sits on the inner edge (toward the middle), the owner bar on the outer edge
 function bandRect(r){ return {bot:{x:r.x,y:r.y,w:r.w,h:BAND},top:{x:r.x,y:r.y+r.h-BAND,w:r.w,h:BAND},lft:{x:r.x+r.w-BAND,y:r.y,w:BAND,h:r.h},rgt:{x:r.x,y:r.y,w:BAND,h:r.h}}[r.side]; }
-function stripRect(r){ return {bot:{x:r.x,y:r.y+r.h-STRIP,w:r.w,h:STRIP},top:{x:r.x,y:r.y,w:r.w,h:STRIP},lft:{x:r.x,y:r.y,w:STRIP,h:r.h},rgt:{x:r.x+r.w-STRIP,y:r.y,w:STRIP,h:r.h}}[r.side]; }
 // Content area: the space left for icon, name and price
 function contentRect(i){
   const r=cellRect(i), s=B[i]; let {x,y,w,h}=r;
@@ -238,7 +237,6 @@ function contentRect(i){
   const cut=(amt,where)=>{ if(where==="t"){y+=amt;h-=amt;} if(where==="b"){h-=amt;} if(where==="l"){x+=amt;w-=amt;} if(where==="r"){w-=amt;} };
   const inner={bot:"t",top:"b",lft:"r",rgt:"l"}[r.side], outer={bot:"b",top:"t",lft:"l",rgt:"r"}[r.side];
   if (s.t==="st") cut(BAND,inner);
-  if (s.grp) cut(STRIP,outer);
   return {x,y,w,h};
 }
 const iconOf=s=>s.icon;
@@ -252,7 +250,9 @@ function wrap(name,maxW,fs){ const words=name.split(" "), lines=[]; let cur="";
 function textLines(lines,cx,cy,fs,cls,id){ const lh=fs*1.08, y0=cy-(lines.length-1)*lh/2;
   return lines.map((l,k)=>`<text class="${cls}" data-c="${id}" x="${cx}" y="${y0+k*lh}" font-size="${fs}">${esc(l)}</text>`).join(""); }
 // Where the price/rent line goes in each space
-function priceSpot(i){ const c=contentRect(i); return {x:c.x+c.w/2, y:c.y+c.h-17, w:c.w-8}; }
+// Owned spaces get a small owner tag at the bottom of the space; the price/rent line sits just above it
+function priceSpot(i){ const c=contentRect(i); return {x:c.x+c.w/2, y:c.y+c.h-(B[i].grp?33:17), w:c.w-8}; }
+function tagRect(i){ const c=contentRect(i), w=Math.min(64,c.w*0.62); return {x:c.x+c.w/2-w/2, y:c.y+c.h-17, w, h:11}; }
 
 function buildBoard(){
   $("board").setAttribute("viewBox",`0 0 1300 ${BH}`);
@@ -271,13 +271,15 @@ function buildBoard(){
       if (sub) h+=`<text class="pr" x="${c.x+100}" y="${c.y+176}" font-size="21">${sub}</text>`;
     } else {
       const wide=c.w>c.h;              // left/right columns: spaces are wider than tall
-      const avail={x:c.x,y:c.y,w:c.w,h:c.h-(hasPrice?32:0)};
+      const avail={x:c.x,y:c.y,w:c.w,h:c.h-(s.grp?46:hasPrice?30:0)};
       let tx=avail.x+avail.w/2, ty=avail.y+avail.h/2, maxW=avail.w-10;
       if (ic){
         if (wide){ const ix= r.side==="lft" ? avail.x+avail.w-26 : avail.x+26; h+=`<text class="ic" x="${ix}" y="${ty}" font-size="34">${ic}</text>`; maxW-=48; tx+= r.side==="lft"?-24:24; }
         else { h+=`<text class="ic" x="${tx}" y="${avail.y+32}" font-size="36">${ic}</text>`; ty=avail.y+32+ (avail.h-32)/2+4; }
       }
-      const fs= wide?Math.min(24,22*SH/100):21, lines=wrap(s.n,maxW,fs);
+      // side spaces are short, so names there get at most 2 lines (smaller text if needed)
+      let fs= wide?22:21, lines=wrap(s.n,maxW,fs); const maxL= wide?2:3;
+      while (lines.length>maxL && fs>15){ fs-=1; lines=wrap(s.n,maxW,fs); }
       h+=textLines(lines,tx,ty,fs,"nm",i);
       h+=`<!--fit ${i} ${maxW}-->`;
       if (s.t==="tax"){ const p=priceSpot(i); h+=`<text class="pr" x="${p.x}" y="${p.y}" font-size="21">Pay $${s.amt}</text>`; }
@@ -301,11 +303,14 @@ $("board").addEventListener("click",e=>{ const g=e.target.closest("g[data-i]"); 
 // Fit the board to the space between the players and the bottom bar
 function layoutBoard(){
   const st=$("stage"), w=st.clientWidth, hgt=st.clientHeight; if(!w||!hgt) return;
-  const nb=Math.round(Math.max(1300,Math.min(1950,1300*hgt/w))/10)*10;
+  const nb=1300;   // square board; spare height is left for the UI
   const ww=Math.min(w,hgt*1300/nb), wr=$("boardWrap").style; wr.width=ww+"px"; wr.height=(ww*nb/1300)+"px";
   if (nb!==BH){ BH=nb; SH=(BH-2*CD)/9; buildBoard(); if (S) renderBoard(); }
 }
-let layoutT=null; window.addEventListener("resize",()=>{ clearTimeout(layoutT); layoutT=setTimeout(layoutBoard,120); });
+let layoutT=null; const relayout=()=>{ clearTimeout(layoutT); layoutT=setTimeout(layoutBoard,60); };
+window.addEventListener("resize",relayout); window.addEventListener("load",relayout);
+// the stage can change size after the first paint (fonts, the players row, iOS bars), so re-measure whenever it does
+if (window.ResizeObserver) new ResizeObserver(relayout).observe($("stage"));
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function showDice(d,anim){ [0,1].forEach(k=>{ const el=$("d"+k), v=d[k]||0; if(!el.children.length) el.innerHTML="<span></span>".repeat(9);
   [...el.children].forEach((s,j)=>s.style.visibility=v&&PIPS[v].includes(j)?"visible":"hidden"); if(anim){ el.classList.remove("roll"); void el.offsetWidth; el.classList.add("roll"); } }); }
@@ -322,7 +327,7 @@ function renderBoard(){
     const r=cellRect(i), s=B[i], o=S.owner[i];
     if (s.grp){
       const p=priceSpot(i);
-      if (o>=0){ const st=stripRect(r); h+=`<rect x="${st.x}" y="${st.y}" width="${st.w}" height="${st.h}" fill="${S.players[o].color}"/>`; }
+      if (o>=0){ const t=tagRect(i); h+=`<rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" rx="5" fill="${S.players[o].color}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>`; }
       if (S.mort[i]){ const c=contentRect(i); h+=`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="url(#hatch)"/>`; }
       const txt= o<0 ? money(s.price) : S.mort[i] ? "Mortgaged" : "Rent "+rentLabel(i);
       const fs= o<0?22:Math.min(19,(p.w)/(txt.length*0.56));
@@ -732,7 +737,7 @@ function showSettings(){
     dialog(`<h2>How to play</h2>
       <p>Roll and move around the board. Land on an unowned street, Laser Line or factory to buy it. If you pass, everyone bids for it at auction.</p>
       <p>Landing on someone else's property costs rent. Own a whole color set to double the base rent and build houses (evenly), then a hotel. Laser Lines pay more the more you own; factories charge 4× or 10× the dice.</p>
-      <p><b>Reading the board:</b> the color band on the inside edge is the street's set. Unowned spaces show their price. Owned spaces get a bar in the owner's color on the outside edge and show the rent they charge right now. Striped means mortgaged.</p>
+      <p><b>Reading the board:</b> the color band on the inside edge is the street's set. Unowned spaces show their price. Owned spaces get a small tag in the owner's color at the bottom and show the rent they charge right now. Striped means mortgaged.</p>
       <p><b>Vet's Office:</b> leave by rolling doubles, paying $50, or using a free card. After 3 tries you pay $50 automatically. Three doubles in a row sends you there too.</p>
       <p>Short on cash? Sell houses (half price back) or mortgage properties (half the price; pay back +10%). If you still can't pay, you're bankrupt.</p>
       <p><b>House rules</b> (auctions, the Nap Spot jackpot, double pay for landing on Breakfast Time, limited houses) are chosen before each game.</p>
