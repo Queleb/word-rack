@@ -58,7 +58,7 @@ Each build gets playtested before the next. The rules engine (`property-engine.j
 1. ✅ **Done Nov 30 2026.** Board + UI shell (SVG board with names/prices, owner color bars, bottom bar, landing pop-up with buy confirmation, setup screen with token + color).
 2. ✅ **Done Nov 30 2026.** Trade + Manage (tap-the-mini-board trade screen; zoom/pan Manage view with deeds, mortgage, building).
 3. ✅ **Done Nov 30 2026.** Camera + dice (tilt, zoom to tumbling dice, follow the token, ease back).
-4. Maps: ✅ **Space done Dec 1 2026** → Cozy living room → Underwater (→ optional photo map).
+4. Maps: ✅ **Space station and Underwater done Dec 1 2026.** (Living room dropped at the owner's request; optional photo map later.)
 
 ## Build 1 notes (Nov 30 2026)
 - Board is a square SVG drawn by `buildBoard()` in `property.html`: 1300 × 1300 units, corners 200, spaces 100 × 200.
@@ -151,5 +151,14 @@ The cat compares what it would own **after** the deal with **before**, looking a
   four observation windows: Earth (top), Moon (bottom), a nebula (left) and a ringed planet (right; the side windows show when the camera
   pans). Twinkle = ~15 tiny star dots that fade in/out a few at a time every 3.2 s (CSS opacity transition, no animation loop, skipped
   when the app is hidden).
-- Picker: setup screen "Room" (Living room / Underwater shown as "Coming soon") and Settings → Room (`prop-map`).
+- Picker: setup screen "Room" and Settings → Room (`prop-map`): Classic, Space station, Underwater.
 - Adding a room: write `drawX(ctx)` (+ optional `twinkles()`), add it to `PropMaps` with `bg`/`boardScale`, mark it `ready`.
+- **Underwater (Dec 1):** no table; the board floats in open aqua water. Bright sunlit water near the board fading to deep blue, a sea
+  floor far below (sand, coral, kelp, washed blue for depth), the board's soft shadow on it, sun rays, a net of caustic ripples,
+  a school of fish, a clownfish, yellow and blue tangs, a sea turtle and bubbles. Glints of sunlight fade in and out like the stars.
+- Space station twinkle stars are kept well inside the windows (inset past the corner radius) so none sit on the deck.
+
+## Dec 1: 3D dice removed (owner's call)
+The thrown 3D dice kept having texture problems on iPhone Safari, so they were removed. Dice are the flat 2D dice again (quick shake).
+The camera stays: **Settings → Camera: On / Off** (`prop-anim` "on"/"off"; older "full"/"mine" count as On). On = when anyone moves, the
+table (and room) tilts, the camera follows the token space by space, then eases back. Game speed still sets how fast.
