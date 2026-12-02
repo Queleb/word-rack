@@ -153,9 +153,9 @@ The cat compares what it would own **after** the deal with **before**, looking a
   when the app is hidden).
 - Picker: setup screen "Room" and Settings → Room (`prop-map`): Classic, Space station, Underwater.
 - Adding a room: write `drawX(ctx)` (+ optional `twinkles()`), add it to `PropMaps` with `bg`/`boardScale`, mark it `ready`.
-- **Underwater (Dec 1):** no table; the board floats in open aqua water. Bright sunlit water near the board fading to deep blue, a sea
-  floor far below (sand, coral, kelp, washed blue for depth), the board's soft shadow on it, sun rays, a net of caustic ripples,
-  a school of fish, a clownfish, yellow and blue tangs, a sea turtle and bubbles. Glints of sunlight fade in and out like the stars.
+- **Underwater (Dec 1, simplified the same day):** no table; the board floats in the open ocean: a deep ocean-blue gradient,
+  brighter above the board, a few very soft light shafts, the board's faint shadow below, darker toward the edges. The first version
+  (aqua pool look with fish, turtle, coral and ripples) was dropped at the owner's request: simpler reads better.
 - Space station twinkle stars are kept well inside the windows (inset past the corner radius) so none sit on the deck.
 
 ## Dec 1: 3D dice removed (owner's call)
