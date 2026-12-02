@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Glorg's Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1b1916">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Meowjong</title>
+<script>
+  (function(){ let t=null; try{ t=localStorage.getItem("wordrack-theme"); }catch(e){}
+    if(!t) t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
+    document.documentElement.dataset.theme=t; })();
+</script>
+<style>
+  :root{--bg:#f4efe6;--ink:#2b2621;--muted:#7a6f63;--line:#d6c9b1;--panel:#fff8ec;--accent:#2f6f5e;--felt:#2f6b55;--feltHi:#3b8167}
+  :root[data-theme=dark]{--bg:#1b1916;--ink:#efe7da;--muted:#a39886;--line:#3e3933;--panel:#26231f;--accent:#3d8a75;--felt:#1d3d31;--feltHi:#28503f}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;touch-action:manipulation}
+  #app{max-width:600px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;
+    padding:calc(4px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left))}
+  .top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .top h1{flex:1;margin:0;font-size:20px;text-align:center}
+  .iconbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font-size:15px;font-weight:600;padding:8px 11px;text-decoration:none}
+  .bar{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);padding:0 4px 6px}
+  .bar b{color:var(--ink)}
+  #stage{flex:1;min-height:0;position:relative;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,var(--feltHi),var(--felt) 75%);overflow:hidden}
+  #board{position:absolute;left:0;top:0}
+  /* A tile: ivory face with a green-backed edge on the right and bottom (the 3D look comes from stacked shadows) */
+  .t{position:absolute;width:var(--w);height:var(--h);border-radius:calc(var(--w)*.12);background:#fbf6e8;
+     box-shadow:calc(var(--e)*.45) calc(var(--e)*.45) 0 #e2d8bf, var(--e) var(--e) 0 #3f8f72, calc(var(--e) + 1px) calc(var(--e) + 1px) 3px rgba(0,0,0,.35);
+     transition:opacity .18s,transform .18s;cursor:pointer}
+  /* raised tiles (layer 2 and up) cast a soft shadow so stacks are easy to read */
+  .t.up{box-shadow:calc(var(--e)*.45) calc(var(--e)*.45) 0 #e2d8bf, var(--e) var(--e) 0 #3f8f72, calc(var(--e)*1.6) calc(var(--e)*2) calc(var(--e)*2.2) rgba(0,0,0,.45)}
+  .t svg{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none}
+  .t.dim::after{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(40,30,20,.24)}
+  .t.sel{background:#ffe9a3;outline:calc(var(--w)*.06) solid #f2b705;outline-offset:-1px}
+  .t.hint{animation:hint .5s ease-in-out 3}
+  @keyframes hint{50%{background:#bdf0d6;transform:translateY(-3px)}}
+  .t.no{animation:no .3s}
+  @keyframes no{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+  .t.gone{opacity:0;transform:scale(.6);pointer-events:none}
+  #tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+  .tool{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:12.5px;font-weight:600}
+  .tool .ic{font-size:21px;line-height:1}
+  .tool:disabled{opacity:.4}
+  #msg{min-height:20px;text-align:center;font-size:13px;color:var(--muted);margin-top:6px}
+  .overlay{position:fixed;inset:0;background:rgba(20,18,15,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:100}
+  .overlay.full{padding:0;align-items:stretch}
+  .overlay.full .dcard{max-width:600px;margin:0 auto;max-height:none;height:100%;border-radius:0;padding:calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+  .hidden{display:none}
+  .dcard{background:var(--bg);border-radius:16px;padding:18px;width:100%;max-width:420px;max-height:90vh;overflow:auto}
+  .dcard h1{margin:0 0 4px;font-size:26px} .dcard h2{margin:0 0 10px;font-size:20px}
+  .dcard p{margin:6px 0;color:var(--muted);font-size:14px;line-height:1.4}
+  .lbl{font-size:13px;color:var(--muted);margin:14px 0 6px;font-weight:600}
+  .lays{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .lay{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:700}
+  .lay small{font-size:12px;color:var(--muted);font-weight:500}
+  .lay.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+  .lay svg{width:64px;height:64px}
+  .stack{display:grid;gap:8px;margin-top:16px}
+  .btn{padding:12px 6px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px;font-weight:600;color:var(--ink);text-align:center;text-decoration:none;display:block}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .res{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+  .res td{padding:6px 4px;border-bottom:1px solid var(--line)}
+  .res td:last-child{text-align:right;font-weight:700}
+  .brand{display:flex;align-items:center;gap:12px}
+  .cat{width:64px;height:64px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #ead39f,0 2px 8px rgba(0,0,0,.25);flex:0 0 auto}
+  .cat.big{width:120px;height:120px;display:block;margin:4px auto 10px}
+  .quote{text-align:center;font-size:16px;color:var(--ink)!important;margin:2px 0 8px!important}
+  .big-score{text-align:center;font-size:40px;font-weight:800;margin:4px 0 0}
+  .hr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;margin-top:6px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px}
+  .hr small{display:block;color:var(--muted);font-size:12px;margin-top:2px;font-weight:400}
+  .hr .tg{flex:0 0 auto;width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:background .15s}
+  .hr .tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+  .hr.on .tg{background:var(--accent)} .hr.on .tg::after{left:19px}
+  .demo{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+  .demo .t{position:relative;--w:44px;--h:59px;--e:5px;margin:0 6px 6px 0;cursor:default}
+  textarea{width:100%;height:110px;font-size:12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="iconbtn" href="./">← Games</a>
+    <h1>Meowjong</h1>
+    <button class="iconbtn" id="menuBtn" aria-label="Menu">☰</button>
+  </div>
+  <div class="bar"><span>Tiles <b id="left">0</b></span><span>Matches <b id="moves">0</b></span><span>⏱ <b id="time">0:00</b></span></div>
+  <div id="stage"><div id="board"></div></div>
+  <div id="tools">
+    <button class="tool" id="undoBtn"><span class="ic"><svg width="22" height="20" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 4 9l5 5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></span>Undo</button>
+    <button class="tool" id="hintBtn"><span class="ic">💡</span>Hint</button>
+    <button class="tool" id="shufBtn"><span class="ic">🔀</span>Shuffle</button>
+    <button class="tool" id="newBtn"><span class="ic"><svg width="18" height="22" viewBox="0 0 18 22"><rect x="1" y="1" width="14" height="18" rx="2.5" fill="#fbf6e8" stroke="#3f8f72" stroke-width="2"/><path d="M8 5v11M4.5 8h7v4h-7z" fill="none" stroke="#c8322b" stroke-width="1.8"/></svg></span>New</button>
+  </div>
+  <div id="msg"></div>
+</div>
+<div id="dialog" class="overlay hidden"><div class="dcard" id="dlg"></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+
+<script src="cats.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
+function readLocal(k){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function writeLocal(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+const SAVE_KEY="mahjong-save-v1", STATS_KEY="mahjong-stats-v1", DIM_KEY="mahjong-dim";
+const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+
+// ---------- Tile faces (SVG symbols, 60 × 80). No Unicode mahjong glyphs: they don't render reliably on iPhone. ----------
+const BLUE="#1f5fa8", GREEN="#2f8f4e", RED="#c8322b", INK="#1d2f6e";
+const CJK=`font-family="PingFang SC,Hiragino Sans,Noto Sans CJK SC,Noto Sans CJK TC,Microsoft YaHei,sans-serif"`;
+const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r*.62}" fill="#fbf6e8"/><circle cx="${x}" cy="${y}" r="${r*.34}" fill="${c}"/>`;
+const DOTS={
+  2:[[30,22,12,BLUE],[30,58,12,GREEN]],
+  3:[[15,15,10,BLUE],[30,40,10,RED],[45,65,10,GREEN]],
+  4:[[18,22,10,BLUE],[42,22,10,GREEN],[18,58,10,GREEN],[42,58,10,BLUE]],
+  5:[[17,18,9,BLUE],[43,18,9,GREEN],[30,40,9,RED],[17,62,9,GREEN],[43,62,9,BLUE]],
+  6:[[19,15,8.5,GREEN],[41,15,8.5,GREEN],[19,42,8.5,RED],[41,42,8.5,RED],[19,65,8.5,RED],[41,65,8.5,RED]],
+  7:[[14,11,7.2,GREEN],[30,21,7.2,GREEN],[46,31,7.2,GREEN],[19,50,7.5,RED],[41,50,7.5,RED],[19,68,7.5,RED],[41,68,7.5,RED]],
+  8:[[19,11,8,BLUE],[41,11,8,BLUE],[19,30,8,BLUE],[41,30,8,BLUE],[19,50,8,BLUE],[41,50,8,BLUE],[19,69,8,BLUE],[41,69,8,BLUE]],
+  9:[14,30,46].flatMap(x=>[[x,15,7.5,BLUE],[x,40,7.5,RED],[x,65,7.5,GREEN]]),
+};
+function dotsFace(n){
+  if (n===1) return `<circle cx="30" cy="40" r="22" fill="${GREEN}"/><circle cx="30" cy="40" r="17" fill="#fbf6e8"/><circle cx="30" cy="40" r="14" fill="${RED}"/><circle cx="30" cy="40" r="9" fill="#fbf6e8"/><circle cx="30" cy="40" r="6" fill="${BLUE}"/>`+
+    [0,1,2,3,4,5,6,7].map(k=>{ const a=k*Math.PI/4; return `<circle cx="${30+Math.cos(a)*11.5}" cy="${40+Math.sin(a)*11.5}" r="1.4" fill="#fbf6e8"/>`; }).join("");
+  return DOTS[n].map(d=>dot(...d)).join("");
+}
+const stick=(x,y,h,c)=>`<rect x="${x-3.6}" y="${y}" width="7.2" height="${h}" rx="3.2" fill="${c}"/><rect x="${x-3.6}" y="${y+h/2-1}" width="7.2" height="2" fill="#fbf6e8" opacity=".75"/><rect x="${x-1}" y="${y+2}" width="2" height="${h-4}" rx="1" fill="#fff" opacity=".28"/>`;
+const BAM={
+  2:[[30,8,30,GREEN],[30,44,30,GREEN]],
+  3:[[30,8,28,GREEN],[19,44,28,GREEN],[41,44,28,GREEN]],
+  4:[[20,8,28,GREEN],[40,8,28,GREEN],[20,44,28,GREEN],[40,44,28,GREEN]],
+  5:[[15,8,28,GREEN],[45,8,28,GREEN],[30,26,28,RED],[15,44,28,GREEN],[45,44,28,GREEN]],
+  6:[14,30,46].flatMap(x=>[[x,8,28,GREEN],[x,44,28,GREEN]]),
+  7:[[30,3,22,RED],...[14,30,46].flatMap(x=>[[x,30,21,GREEN],[x,55,21,GREEN]])],
+  8:[12,24,36,48].flatMap(x=>[[x,8,28,GREEN],[x,44,28,GREEN]]),
+  9:[14,30,46].flatMap(x=>[[x,3,22,x===30?RED:GREEN],[x,29,22,x===30?RED:GREEN],[x,55,22,x===30?RED:GREEN]]),
+};
+// 1 of bamboo is traditionally a bird; here it's a little green cat
+const bamCat=`<path d="M14 30 L17 12 L26 24 Z M46 30 L43 12 L34 24 Z" fill="${GREEN}"/><ellipse cx="30" cy="38" rx="18" ry="16" fill="${GREEN}"/>
+  <ellipse cx="23" cy="35" rx="3.2" ry="4.2" fill="#fbf6e8"/><ellipse cx="37" cy="35" rx="3.2" ry="4.2" fill="#fbf6e8"/><circle cx="23" cy="36" r="1.8" fill="#1a1a1a"/><circle cx="37" cy="36" r="1.8" fill="#1a1a1a"/>
+  <path d="M27.5 42 h5 l-2.5 3 z" fill="${RED}"/><path d="M12 42 h9 M12 46 h9 M39 42 h9 M39 46 h9" stroke="#fbf6e8" stroke-width="1.2"/>
+  <path d="M30 54 Q30 66 22 70 M30 54 Q34 64 42 64" stroke="${GREEN}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+const bamFace=n=> n===1 ? bamCat : BAM[n].map(s=>stick(...s)).join("");
+const NUM="一二三四五六七八九";
+const corner=(t,c)=>`<text x="5" y="12" font-size="11" font-weight="700" fill="${c||"#8a7d6b"}" font-family="-apple-system,Segoe UI,Roboto,sans-serif">${t}</text>`;
+const charFace=n=>corner(n,INK)+`<text x="30" y="35" font-size="30" font-weight="700" text-anchor="middle" fill="${INK}" ${CJK}>${NUM[n-1]}</text><text x="30" y="72" font-size="31" font-weight="700" text-anchor="middle" fill="${RED}" ${CJK}>萬</text>`;
+const WIND={E:"東",S:"南",W:"西",N:"北"};
+const windFace=k=>corner(k,INK)+`<text x="30" y="56" font-size="42" font-weight="700" text-anchor="middle" fill="${INK}" ${CJK}>${WIND[k]}</text>`;
+const DRAGON={
+  R:`<text x="30" y="57" font-size="46" font-weight="800" text-anchor="middle" fill="${RED}" ${CJK}>中</text>`,
+  G:`<text x="30" y="57" font-size="44" font-weight="700" text-anchor="middle" fill="${GREEN}" ${CJK}>發</text>`,
+  W:`<rect x="11" y="12" width="38" height="56" rx="3" fill="none" stroke="${BLUE}" stroke-width="4"/><rect x="17" y="18" width="26" height="44" rx="2" fill="none" stroke="${BLUE}" stroke-width="1.6"/>`,
+};
+// Bonus tiles. Flowers = the four cats (any flower matches any flower); Seasons = cat toys (any season matches any season)
+const CATS=["Glorg","Sushi","Squeex","Mojito"];
+const flowerFace=k=>`<circle cx="30" cy="35" r="23" fill="#f7c6d9"/>${[0,1,2,3,4,5,6,7].map(j=>{ const a=j*Math.PI/4; return `<circle cx="${30+Math.cos(a)*21}" cy="${35+Math.sin(a)*21}" r="5" fill="#ee8fb5"/>`; }).join("")}
+  <image href="${GameCats.img(CATS[k])}" x="12" y="17" width="36" height="36" clip-path="url(#catclip)" preserveAspectRatio="xMidYMid slice"/>
+  <text x="30" y="73" font-size="10.5" font-weight="700" text-anchor="middle" fill="#a3466f" font-family="-apple-system,Segoe UI,Roboto,sans-serif">${CATS[k]}</text>`;
+const TOY={
+  fish:`<ellipse cx="17" cy="20" rx="11.5" ry="7.5"/><path d="M26 20 L36 12 L34 20 L36 28 Z"/><circle cx="11" cy="18" r="1.8" fill="VAR"/>`,
+  yarn:`<circle cx="19" cy="19" r="11.5"/><g fill="none" stroke="VAR" stroke-width="1.7" stroke-linecap="round"><path d="M9 15 Q19 21 29 13"/><path d="M8.5 22 Q19 30 30 20"/><path d="M15 8.5 Q11 19 17 30"/></g><path d="M27 27 Q34 30 32 36" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
+  bell:`<circle cx="20" cy="7" r="2.8" fill="none" stroke="#fff" stroke-width="2"/><path d="M20 9 C12.5 9 11.5 15.5 11.5 21 L8 28 H32 L28.5 21 C28.5 15.5 27.5 9 20 9 Z"/><circle cx="20" cy="31.5" r="3.2"/>`,
+  paw:`<ellipse cx="20" cy="26" rx="8.5" ry="7.2"/><circle cx="10.5" cy="17" r="3.6"/><circle cx="16.5" cy="11.5" r="3.8"/><circle cx="23.5" cy="11.5" r="3.8"/><circle cx="29.5" cy="17" r="3.6"/>`,
+};
+const SEASONS=[["Spring","#43a047","fish"],["Summer","#fb8c00","yarn"],["Autumn","#a0522d","bell"],["Winter","#1e88e5","paw"]];
+const seasonFace=k=>{ const [nm,c,toy]=SEASONS[k];
+  return `<circle cx="30" cy="34" r="22" fill="${c}"/><g transform="translate(10 14)" fill="#fff">${TOY[toy].replace(/VAR/g,c)}</g>
+  <text x="30" y="73" font-size="10.5" font-weight="700" text-anchor="middle" fill="${c}" font-family="-apple-system,Segoe UI,Roboto,sans-serif">${nm}</text>`; };
+// All faces: d1-9 dots, b1-9 bamboo, c1-9 characters, wE/wS/wW/wN, rR/rG/rW dragons, f0-3 flowers, s0-3 seasons
+const FACES={};
+for (let n=1;n<=9;n++){ FACES["d"+n]=dotsFace(n); FACES["b"+n]=bamFace(n); FACES["c"+n]=charFace(n); }
+for (const k of "ESWN") FACES["w"+k]=windFace(k);
+for (const k of "RGW") FACES["r"+k]=DRAGON[k];
+for (let k=0;k<4;k++){ FACES["f"+k]=flowerFace(k); FACES["s"+k]=seasonFace(k); }
+$("defs").innerHTML=`<clipPath id="catclip"><circle cx="30" cy="35" r="18"/></clipPath>`+Object.keys(FACES).map(f=>`<symbol id="F${f}" viewBox="0 0 60 80">${FACES[f]}</symbol>`).join("");
+const matchKey=f=> f[0]==="f"||f[0]==="s" ? f[0] : f;
+
+// ---------- Layouts (tall, for a phone held upright). Positions are in half-tile steps: [x, y, layer]. ----------
+// Built from rectangles of tiles; .5 tile offsets are allowed.
+function rect(x0,y0,cols,rows,z){ const out=[]; for (let r=0;r<rows;r++) for (let c=0;c<cols;c++) out.push([(x0+c)*2,(y0+r)*2,z]); return out; }
+const LAYOUTS=[
+  {id:"paw", name:"Paw Print", level:"Easy", make:()=>[
+    ...rect(1,4,6,4,0), ...rect(2,5,4,2,1), ...rect(3,5.5,2,1,2),
+    ...rect(0,1.5,2,2,0), ...rect(2,0,2,2,0), ...rect(4,0,2,2,0), ...rect(6,1.5,2,2,0),
+    [1,4,1],[5,1,1],[9,1,1],[13,4,1]]},
+  {id:"pyramid", name:"Pyramid", level:"Medium", make:()=>[
+    ...rect(0,0,7,8,0), ...rect(1,1,5,6,1), ...rect(2,2,3,4,2), ...rect(3,3,1,2,3)]},
+  {id:"cat", name:"Cat Face", level:"Hard", make:()=>[
+    ...rect(0,2,8,7,0), [0,0,0],[0,2,0],[2,2,0], [14,0,0],[14,2,0],[12,2,0],      // face + ears
+    ...rect(1,3,6,5,1), ...rect(1.5,4,2,1,2), ...rect(4.5,4,2,1,2), ...rect(3,6,2,1,2),   // cheeks, eyes, nose
+    [4,8,3],[10,8,3]]},
+  {id:"tower", name:"Big Tower", level:"Expert", make:()=>[
+    ...rect(0,0,8,9,0), ...rect(1,1,6,7,1), ...rect(2,2,4,5,2), ...rect(3,3,2,3,3), ...rect(3,4,2,1,4),
+    [-2,8,0],[16,8,0]]},
+].map(L=>{ // clean up: drop duplicates
+  const seen=new Set(), pos=[]; for (const p of L.make()){ const k=p.join(","); if(!seen.has(k)){ seen.add(k); pos.push(p); } }
+  if (pos.length%2) pos.pop();
+  return {...L,pos};
+});
+
+// ---------- Rules ----------
+// A tile is free when nothing sits on top of it and its left or right side is open.
+function blockers(pos){
+  const n=pos.length, above=[...Array(n)].map(()=>[]), left=[...Array(n)].map(()=>[]), right=[...Array(n)].map(()=>[]);
+  for (let i=0;i<n;i++) for (let j=0;j<n;j++){ if (i===j) continue; const a=pos[i], b=pos[j];
+    if (Math.abs(a[1]-b[1])>=2) continue;
+    if (b[2]===a[2]+1 && Math.abs(a[0]-b[0])<2) above[i].push(j);
+    if (b[2]===a[2] && b[0]===a[0]-2) left[i].push(j);
+    if (b[2]===a[2] && b[0]===a[0]+2) right[i].push(j); }
+  return {above,left,right};
+}
+function isFree(i,alive,BL){ if (BL.above[i].some(j=>alive[j])) return false; return !BL.left[i].some(j=>alive[j]) || !BL.right[i].some(j=>alive[j]); }
+// Deal that is always solvable: take tiles off the empty layout two free ones at a time (that order is a solution),
+// then put matching pairs into those spots.
+function removalOrder(pos,idx,BL){
+  for (let attempt=0;attempt<300;attempt++){
+    const alive=pos.map((_,i)=>idx.includes(i)), order=[]; let left=idx.length;
+    while (left>0){ const free=idx.filter(i=>alive[i]&&isFree(i,alive,BL)); if (free.length<2) break;
+      shuffle(free); const a=free[0], b=free[1]; alive[a]=alive[b]=false; order.push([a,b]); left-=2; }
+    if (left===0) return order;
+  }
+  return null;
+}
+function makePairs(count){
+  const pairs=[];
+  for (const f of Object.keys(FACES)) if (f[0]!=="f"&&f[0]!=="s") pairs.push([f,f],[f,f]);
+  pairs.push(["f0","f1"],["f2","f3"],["s0","s1"],["s2","s3"]);
+  return shuffle(pairs).slice(0,count);
+}
+
+// ---------- Game state ----------
+let G=null, BL=null, sel=-1, timer=null, busy=false;
+const dimOn=()=>{ try{ return localStorage.getItem(DIM_KEY)!=="off"; }catch(e){ return true; } };
+function newGame(layId){
+  const L=LAYOUTS.find(l=>l.id===layId)||LAYOUTS[0], pos=L.pos.map(p=>p.slice());
+  const bl=blockers(pos), all=pos.map((_,i)=>i), order=removalOrder(pos,all,bl);
+  const pairs=makePairs(order.length), faces=Array(pos.length);
+  order.forEach(([a,b],k)=>{ const [f1,f2]=Math.random()<.5?pairs[k]:[pairs[k][1],pairs[k][0]]; faces[a]=f1; faces[b]=f2; });
+  G={lay:L.id,pos,faces,alive:pos.map(()=>true),undo:[],hints:0,shuffles:0,elapsed:0,over:false,won:false};
+  BL=bl; sel=-1; closeDialog(); save(); layout(); draw(); startTimer(); say("Tap two matching free tiles.");
+}
+function save(){ if (G) writeLocal(SAVE_KEY,G); }
+const freeTiles=()=>G.pos.map((_,i)=>i).filter(i=>G.alive[i]&&isFree(i,G.alive,BL));
+function freePairs(){ const fr=freeTiles(), by={}, out=[]; fr.forEach(i=>{ const k=matchKey(G.faces[i]); (by[k]=by[k]||[]).push(i); });
+  for (const k in by) for (let a=0;a<by[k].length;a++) for (let b=a+1;b<by[k].length;b++) out.push([by[k][a],by[k][b]]); return out; }
+
+// ---------- Drawing ----------
+let TW=40, TH=53, TE=5, offX=0, offY=0;
+function layout(){
+  if (!G) return;
+  const st=$("stage"), W=st.clientWidth-12, H=st.clientHeight-12; if (W<=0||H<=0) return;
+  const xs=G.pos.map(p=>p[0]), ys=G.pos.map(p=>p[1]), zs=G.pos.map(p=>p[2]);
+  const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys), maxZ=Math.max(...zs);
+  const cols=(maxX-minX)/2+1, rows=(maxY-minY)/2+1, er=0.13;
+  TW=Math.floor(Math.min(W/(cols+er*(maxZ+1)), H/(rows*4/3+er*(maxZ+1)))); TH=Math.round(TW*4/3); TE=Math.max(3,Math.round(TW*er));
+  const bw=cols*TW+TE*(maxZ+1), bh=rows*TH+TE*(maxZ+1);
+  offX=(st.clientWidth-bw)/2 - minX/2*TW + maxZ*TE; offY=(st.clientHeight-bh)/2 - minY/2*TH + maxZ*TE;
+  const b=$("board"); b.style.setProperty("--w",TW+"px"); b.style.setProperty("--h",TH+"px"); b.style.setProperty("--e",TE+"px");
+}
+function draw(){
+  const b=$("board"); b.innerHTML="";
+  const order=G.pos.map((_,i)=>i).filter(i=>G.alive[i]).sort((i,j)=>G.pos[i][2]-G.pos[j][2]||G.pos[i][1]-G.pos[j][1]||G.pos[i][0]-G.pos[j][0]);
+  const dim=dimOn(), frag=document.createDocumentFragment();
+  for (const i of order){ const [x,y,z]=G.pos[i], t=document.createElement("div");
+    t.className="t"+(z>0?" up":"")+(dim&&!isFree(i,G.alive,BL)?" dim":"")+(i===sel?" sel":""); t.dataset.i=i;
+    t.style.left=(offX+x/2*TW-z*TE)+"px"; t.style.top=(offY+y/2*TH-z*TE)+"px"; t.style.zIndex=z*100+y;
+    t.innerHTML=`<svg viewBox="0 0 60 80"><use href="#F${G.faces[i]}"/></svg>`; frag.appendChild(t); }
+  b.appendChild(frag); bar();
+}
+function bar(){ $("left").textContent=G.alive.filter(Boolean).length; $("moves").textContent=freePairs().length; $("time").textContent=fmt(G.elapsed);
+  $("undoBtn").disabled=!G.undo.length||G.over; $("hintBtn").disabled=G.over; $("shufBtn").disabled=G.over; }
+function say(t){ $("msg").innerHTML=t||""; }
+const tileEl=i=>$("board").querySelector(`.t[data-i="${i}"]`);
+
+// ---------- Playing ----------
+$("board").addEventListener("click",e=>{
+  const t=e.target.closest(".t"); if (!t||!G||G.over||busy) return;
+  const i=+t.dataset.i;
+  if (!isFree(i,G.alive,BL)){ t.classList.remove("no"); void t.offsetWidth; t.classList.add("no"); say(BL.above[i].some(j=>G.alive[j])?"That tile has another on top of it.":"That tile is blocked on both sides."); return; }
+  if (sel===i){ sel=-1; t.classList.remove("sel"); say(""); return; }
+  if (sel>=0 && matchKey(G.faces[sel])===matchKey(G.faces[i])){ removePair(sel,i); return; }
+  const old=tileEl(sel); if (old) old.classList.remove("sel");
+  sel=i; t.classList.add("sel"); say("");
+});
+function removePair(a,b){
+  busy=true; G.alive[a]=G.alive[b]=false; G.undo.push([a,b]); sel=-1;
+  [a,b].forEach(i=>{ const el=tileEl(i); if (el){ el.classList.remove("sel"); el.classList.add("gone"); } });
+  save();
+  setTimeout(()=>{ busy=false; draw(); afterMove(); },190);
+}
+function afterMove(){
+  const left=G.alive.filter(Boolean).length;
+  if (!left) return win();
+  if (!freePairs().length){ say("No matches left."); stuckDialog(); }
+  else say("");
+}
+function stuckDialog(){
+  const c=GameCats.randomCat ? GameCats.randomCat() : "Glorg";
+  dialog(`<div class="brand"><img class="cat" src="${GameCats.img(c)}" alt=""><div><h2 style="margin:0">No matches left</h2><p style="margin:0">${c} suggests a shuffle. Shuffles always leave a way to finish.</p></div></div>
+    <div class="stack"><button class="btn primary" id="sShuf">🔀 Shuffle</button><button class="btn" id="sUndo">Undo last match</button></div>`);
+  $("sShuf").onclick=()=>{ closeDialog(); doShuffle(); };
+  $("sUndo").onclick=()=>{ closeDialog(); doUndo(); };
+}
+function doUndo(){ if (!G.undo.length||busy||G.over) return; const [a,b]=G.undo.pop(); G.alive[a]=G.alive[b]=true; sel=-1; save(); draw(); say("Undone."); }
+function doHint(){
+  if (busy||G.over) return; const p=freePairs();
+  if (!p.length){ stuckDialog(); return; }
+  G.hints++; save(); const [a,b]=p[rnd(p.length)];
+  [a,b].forEach(i=>{ const el=tileEl(i); if (el){ el.classList.remove("hint"); void el.offsetWidth; el.classList.add("hint"); } });
+  say(`Hint: these two match. (${G.hints} hint${G.hints>1?"s":""} used)`);
+}
+// Shuffle the tiles still on the table into a new arrangement that can always be finished
+function doShuffle(){
+  if (busy||G.over) return;
+  const idx=G.pos.map((_,i)=>i).filter(i=>G.alive[i]), order=removalOrder(G.pos,idx,BL);
+  if (!order){ say("Couldn't shuffle. Try Undo."); return; }
+  const by={}; idx.forEach(i=>{ const k=matchKey(G.faces[i]); (by[k]=by[k]||[]).push(G.faces[i]); });
+  const pairs=[]; for (const k in by){ const a=by[k]; for (let j=0;j+1<a.length;j+=2) pairs.push([a[j],a[j+1]]); }
+  shuffle(pairs); order.forEach(([a,b],k)=>{ G.faces[a]=pairs[k][0]; G.faces[b]=pairs[k][1]; });
+  G.shuffles++; G.undo=[]; sel=-1; save(); draw(); say("Shuffled. There's always a way to finish from here.");
+}
+$("undoBtn").onclick=doUndo; $("hintBtn").onclick=doHint; $("shufBtn").onclick=()=>{ if (G&&!G.over) doShuffle(); };
+$("newBtn").onclick=()=>showStart(); $("menuBtn").onclick=()=>showMenu();
+
+// ---------- Timer (1 tick a second; paused when hidden or a dialog is open) ----------
+function startTimer(){ stopTimer(); timer=setInterval(()=>{ if (!G||G.over||document.hidden||!$("dialog").classList.contains("hidden")) return; G.elapsed++; $("time").textContent=fmt(G.elapsed); if (G.elapsed%10===0) save(); },1000); }
+function stopTimer(){ clearInterval(timer); }
+document.addEventListener("visibilitychange",()=>{ if (document.hidden) save(); });
+
+// ---------- Win / stats ----------
+function win(){
+  G.over=true; G.won=true; stopTimer();
+  const st=loadStats(), L=st.layouts[G.lay]||(st.layouts[G.lay]={played:0,won:0,best:null});
+  L.played++; L.won++; st.streak++; st.bestStreak=Math.max(st.bestStreak,st.streak);
+  let nb=false; if (L.best==null||G.elapsed<L.best){ nb=L.best!=null; L.best=G.elapsed; }
+  writeLocal(STATS_KEY,st);
+  G.endCat=GameCats.randomCat?GameCats.randomCat():"Glorg"; G.endLine=GameCats.line("win",G.endCat); G.newBest=nb; save(); bar();
+  setTimeout(showEnd,350);
+}
+function showEnd(){
+  const L=LAYOUTS.find(l=>l.id===G.lay);
+  dialog(`<img class="cat big" src="${GameCats.img(G.endCat)}" alt=""><h2 style="text-align:center">Cleared! 🎉</h2><p class="quote">${G.endLine}</p>
+    <div class="big-score">${fmt(G.elapsed)}</div><p style="text-align:center;margin-top:0">${L.name}${G.newBest?" · <b>New best time!</b> 🏆":""}</p>
+    <table class="res"><tr><td>Hints used</td><td>${G.hints}</td></tr><tr><td>Shuffles</td><td>${G.shuffles}</td></tr></table>
+    <div class="stack"><button class="btn primary" id="eAgain">Play ${L.name} again</button><button class="btn" id="eNew">Pick a layout</button><button class="btn" id="eStats">📊 Stats</button></div>`);
+  $("eAgain").onclick=()=>newGame(G.lay); $("eNew").onclick=()=>{ writeLocal(SAVE_KEY,null); showStart(); }; $("eStats").onclick=()=>showStats(showEnd);
+}
+function blankStats(){ return {layouts:{},streak:0,bestStreak:0}; }
+function loadStats(){ return Object.assign(blankStats(), readLocal(STATS_KEY)||{}); }
+// Giving up on an unfinished game counts as played (and ends a streak)
+function recordQuit(){ if (!G||G.over||G.alive.every(Boolean)) return; const st=loadStats(), L=st.layouts[G.lay]||(st.layouts[G.lay]={played:0,won:0,best:null}); L.played++; st.streak=0; writeLocal(STATS_KEY,st); }
+function showStats(back){
+  const st=loadStats();
+  const rows=LAYOUTS.map(l=>{ const L=st.layouts[l.id]; return `<tr><td><b>${l.name}</b><br><span style="font-size:12px;color:var(--muted)">${L?`${L.won}/${L.played} cleared`:"Not played yet"}</span></td><td>${L&&L.best!=null?fmt(L.best):"–"}</td></tr>`; }).join("");
+  dialog(`<h2>Meowjong stats</h2><table class="res"><tr><td>Current streak</td><td>${st.streak}</td></tr><tr><td>Best streak</td><td>${st.bestStreak}</td></tr></table>
+    <div class="lbl">Best times</div><table class="res">${rows}</table>
+    <div class="stack"><button class="btn primary" id="stClose">Close</button><button class="btn" id="stExp">Export stats (backup)</button><button class="btn" id="stImp">Import stats</button><button class="btn" id="stReset">Reset stats</button></div>`);
+  const again=()=>showStats(back);
+  $("stClose").onclick=()=>{ back?back():closeDialog(); };
+  $("stExp").onclick=()=>{ const code="MJ1:"+btoa(unescape(encodeURIComponent(JSON.stringify(st))));
+    dialog(`<h2>Export stats</h2><p>Copy this code somewhere safe. Paste it into Import to restore.</p><textarea id="eC" readonly>${code}</textarea><p id="eM"></p><div class="stack"><button class="btn primary" id="eCp">Copy code</button><button class="btn" id="eB">Back</button></div>`);
+    $("eCp").onclick=()=>{ const ta=$("eC"); ta.focus(); ta.select(); const ok=()=>$("eM").textContent="Copied ✓", bad=()=>$("eM").textContent="Long-press the selected code and choose Copy.";
+      try{ navigator.clipboard.writeText(code).then(ok,()=>{ try{ document.execCommand("copy")?ok():bad(); }catch(e){bad();} }); }catch(e){ bad(); } };
+    $("eB").onclick=again; };
+  $("stImp").onclick=()=>{
+    dialog(`<h2>Import stats</h2><p>Paste a Meowjong code from Export.</p><textarea id="iC"></textarea><p id="iM"></p><div class="stack"><button class="btn primary" id="iGo">Import</button><button class="btn" id="iB">Back</button></div>`);
+    $("iGo").onclick=()=>{ try{ const raw=$("iC").value.trim(); if(!raw.startsWith("MJ1:")) throw 0; const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(4))))); if(!o||typeof o.layouts!=="object") throw 0; writeLocal(STATS_KEY,Object.assign(blankStats(),o)); again(); }catch(e){ $("iM").textContent="That code doesn't look right."; } };
+    $("iB").onclick=again; };
+  $("stReset").onclick=()=>{ dialog(`<h2>Reset Meowjong stats?</h2><p>This can't be undone.</p><div class="stack"><button class="btn primary" id="rsY">Reset</button><button class="btn" id="rsN">Cancel</button></div>`);
+    $("rsY").onclick=()=>{ writeLocal(STATS_KEY,blankStats()); again(); }; $("rsN").onclick=again; };
+}
+
+// ---------- Screens ----------
+function dialog(html,kind){ $("dialog").className="overlay "+(kind||""); $("dlg").innerHTML=html; $("dlg").scrollTop=0; }
+function closeDialog(){ $("dialog").className="overlay hidden"; }
+// tiny picture of a layout's shape for the picker
+function layoutPic(L){ const xs=L.pos.map(p=>p[0]), ys=L.pos.map(p=>p[1]), mnx=Math.min(...xs), mny=Math.min(...ys), w=(Math.max(...xs)-mnx)/2+1, h=(Math.max(...ys)-mny)/2+1, s=Math.min(60/w,60/(h*4/3));
+  const ox=(64-w*s)/2, oy=(64-h*s*4/3)/2;
+  return `<svg viewBox="0 0 64 64">${L.pos.slice().sort((a,b)=>a[2]-b[2]).map(([x,y,z])=>`<rect x="${ox+(x-mnx)/2*s-z*1.4}" y="${oy+(y-mny)/2*s*4/3-z*1.4}" width="${s-0.6}" height="${s*4/3-0.6}" rx="1" fill="${["#e9dfc6","#d9ccab","#c7b78f","#b3a173","#9e8c5c"][z]}" stroke="#3f8f72" stroke-width=".5"/>`).join("")}</svg>`; }
+function showStart(){
+  stopTimer();
+  const saved=readLocal(SAVE_KEY); let pick=(saved&&saved.lay)||"paw";
+  const draw2=()=>{
+    dialog(`<div class="brand"><img class="cat" src="icon-192.png" alt="Glorg"><div><h1>Meowjong</h1><p style="margin:0">Match pairs of free tiles until the table is clear.</p></div></div>
+      ${saved&&!saved.over?`<div class="stack"><button class="btn primary" id="sCont">Continue (${LAYOUTS.find(l=>l.id===saved.lay).name}, ${saved.alive.filter(Boolean).length} tiles left)</button></div>`:""}
+      <div class="lbl">Layout</div>
+      <div class="lays">${LAYOUTS.map(L=>`<button class="lay${L.id===pick?" on":""}" data-l="${L.id}">${layoutPic(L)}${L.name}<small>${L.level} · ${L.pos.length} tiles</small></button>`).join("")}</div>
+      <div class="stack"><button class="btn ${saved&&!saved.over?"":"primary"}" id="sNew">New game</button><button class="btn" id="sHow">How to play</button><button class="btn" id="sStats">📊 Stats</button><a class="btn" href="./">← All games</a></div>`,"full");
+    $("dlg").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{ pick=b.dataset.l; const t=$("dlg").scrollTop; draw2(); $("dlg").scrollTop=t; });
+    $("sNew").onclick=()=>{ if (saved&&!saved.over){ G=saved; recordQuit(); } newGame(pick); };
+    $("sHow").onclick=()=>showHow(draw2); $("sStats").onclick=()=>showStats(draw2);
+    if ($("sCont")) $("sCont").onclick=()=>resume(saved);
+  };
+  draw2();
+}
+function demoTile(f,cls){ return `<div class="t ${cls||""}"><svg viewBox="0 0 60 80"><use href="#F${f}"/></svg></div>`; }
+function showHow(back){
+  dialog(`<h2>How to play</h2>
+    <p>Tap two <b>matching</b> tiles to take them off the table. Clear every tile to win.</p>
+    <p>You can only use <b>free</b> tiles: nothing on top of them, and an open left <i>or</i> right side. Darker tiles are blocked (you can turn that off in the menu).</p>
+    <p>Most tiles match an identical tile. The bonus tiles are special: <b>any cat matches any cat</b>, and <b>any season matches any season</b>.</p>
+    <div class="demo">${demoTile("f0")}${demoTile("f2")}<span style="align-self:center;font-weight:700">and</span>${demoTile("s1")}${demoTile("s3")}</div>
+    <p>The suits: dots, bamboo (the 1 is a little cat) and characters (the small number in the corner tells you which). Then the winds (E, S, W, N) and the red, green and white dragons.</p>
+    <div class="demo">${demoTile("d5")}${demoTile("b1")}${demoTile("c7")}${demoTile("wE")}${demoTile("rR")}${demoTile("rW")}</div>
+    <p>Every deal can be finished. Stuck? <b>Hint</b> shows a match, <b>Undo</b> takes back a match, and <b>Shuffle</b> rearranges the tiles left in a way that can always be finished.</p>
+    <div class="stack"><button class="btn primary" id="hOk">Got it</button></div>`);
+  $("hOk").onclick=()=>back?back():closeDialog();
+}
+function showMenu(){
+  if (!G){ showStart(); return; }
+  dialog(`<h2>Menu</h2>
+    <button class="hr${dimOn()?" on":""}" id="mDim"><span class="tg"></span><span><b>Darken blocked tiles</b><small>Makes the free tiles easy to spot.</small></span></button>
+    <div class="stack">
+    <button class="btn primary" id="mBack">Resume</button>
+    <button class="btn" id="mTheme">${document.documentElement.dataset.theme==="dark"?"☀️ Light mode":"🌙 Dark mode"}</button>
+    <button class="btn" id="mHow">How to play</button>
+    <button class="btn" id="mStats">📊 Stats</button>
+    <button class="btn" id="mNew">New game</button>
+    <a class="btn" href="./">← All games</a></div>`);
+  $("mDim").onclick=()=>{ try{ localStorage.setItem(DIM_KEY,dimOn()?"off":"on"); }catch(e){} draw(); showMenu(); };
+  $("mBack").onclick=closeDialog;
+  $("mTheme").onclick=()=>{ const t=document.documentElement.dataset.theme==="dark"?"light":"dark"; document.documentElement.dataset.theme=t; try{localStorage.setItem("wordrack-theme",t);}catch(e){} showMenu(); };
+  $("mHow").onclick=()=>showHow(showMenu); $("mStats").onclick=()=>showStats(showMenu);
+  $("mNew").onclick=()=>{ if (G.over){ showStart(); return; }
+    dialog(`<h2>Start a new game?</h2><p>This one is saved until you start another. Leaving it unfinished counts as played and resets your streak.</p><div class="stack"><button class="btn primary" id="yN">Pick a layout</button><button class="btn" id="nN">Keep playing</button></div>`);
+    $("yN").onclick=()=>showStart(); $("nN").onclick=showMenu; };
+}
+function resume(saved){
+  G=saved; const L=LAYOUTS.find(l=>l.id===G.lay)||LAYOUTS[0]; BL=blockers(G.pos); sel=-1;
+  closeDialog(); layout(); draw();
+  if (G.over) return showEnd();
+  startTimer(); say("Welcome back!"); if (!freePairs().length) stuckDialog();
+}
+
+// ---------- Boot ----------
+let rT=null; const relayout=()=>{ clearTimeout(rT); rT=setTimeout(()=>{ if (G){ layout(); draw(); } },80); };
+window.addEventListener("resize",relayout); if (window.ResizeObserver) new ResizeObserver(relayout).observe($("stage"));
+if ("serviceWorker" in navigator) window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+// When an update finishes downloading right after you open the app, reload once so you get it now (not next time)
+if ("serviceWorker" in navigator && navigator.serviceWorker.controller){ const t0=Date.now(); let done=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if (!done && Date.now()-t0<20000){ done=true; location.reload(); } }); }
+(function(){ const saved=readLocal(SAVE_KEY); if (saved && !saved.over && saved.pos) resume(saved); else showStart(); })();
+</script>
+</body>
+</html>
