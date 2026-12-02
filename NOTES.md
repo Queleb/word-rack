@@ -29,14 +29,15 @@ Shared: `cats.js` (names, pronouns, win/lose/draw lines, table talk), `sw.js` (o
 Settings shared across games via localStorage: `wordrack-theme` (dark/light), `cats-talk` (smack talk on/off).
 Every game: saves after each move, Export/Import stats codes, dark mode, "← Games" back link.
 
-## Roadmap (agreed Nov 2026)
-Not all of these will be built. Suggested order first.
+## Roadmap (agreed Nov 2026, narrowed Dec 1)
+**Plan as of Dec 1:** Match-3 next, then Poker, then maybe a Fortune Street-style game (stocks/districts on top of Purrperty's engine)
+if it's feasible. The owner feels the rest (4–10) don't fit what this collection is for, so they're parked.
 
 | # | Game idea | Feasibility | Notes |
 |---|---|---|---|
 | 1 | Yahtzee-style dice | Easy | **Done: Dice Duel** |
 | 2 | Property trading (Monopoly / Fortune Street) | Big but doable | **First build done: Purrperty** (Monopoly-style). Possible later: Fortune Street-style stocks, house/hotel shortage, more trade features. |
-| 3 | Match-3 (Bejeweled / Candy Crush) | Easy–medium | Turn-based, light on battery. Levels with goals or endless. |
+| 3 | Match-3 (Bejeweled / Candy Crush) | Easy–medium | **Next.** Turn-based, light on battery. Levels with goals or endless. |
 | 4 | Falling-bean puzzle (Mean Bean Machine) | Medium | Grid rules are simple. Versus a cat who sends junk beans would be great. |
 | 5 | Peggle-style | Medium | Simple 2D physics; most work is fun peg layouts. |
 | 6 | Maze tower defense (Xeno Tactic) | Medium–hard | Towers form the path, enemies route around them. Mostly balancing; make the last level beatable. |
@@ -45,7 +46,7 @@ Not all of these will be built. Suggested order first.
 | 9 | Endless runner | Medium | 2D side-scroller (Jetpack Joyride / Monster Dash) only, not 3D. Most constant animation, so hardest to keep cool. |
 | 10 | Flick home run | Hardest to get right | Feel depends on lots of tuning; expect many playtest rounds. |
 | 12 | Mahjong tile matching (solitaire) | Easy–medium | **Done Dec 1: Meowjong.** Original notes: Free tiles = nothing on top + an open left or right side; match identical pairs; any Flower matches any Flower, any Season any Season; clear the board to win. Tiles drawn in SVG (Unicode mahjong glyphs don't render reliably on iPhone). Ideas: cat-themed suits or cat bonus tiles, a "shuffle" and hint, guaranteed-solvable layouts. |
-| 11 | Poker | Medium | Two modes: standard Texas Hold'em vs the cats (betting, bluffing cat personalities), plus a simplified quick mode in the style of the New Super Mario Bros. DS dealer minigame (one draw/hold round, hand vs the dealer, betting a stack of coins). Turn-based, so light on battery. Suggested idea added Nov 2026. |
+| 11 | Poker | Medium | **After Match-3.** Two modes: standard Texas Hold'em vs the cats (betting, bluffing cat personalities), plus a simplified quick mode in the style of the New Super Mario Bros. DS dealer minigame (one draw/hold round, hand vs the dealer, betting a stack of coins). Turn-based, so light on battery. Suggested idea added Nov 2026. |
 
 **Real-time games (4–10) must stay cool:** the whole project started because a Flash site overheated the phone.
 Only redraw what moves, pause when the app is hidden, keep effects simple, and avoid always-running animation loops on menus.
