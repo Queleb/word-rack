@@ -81,6 +81,11 @@
     <div><b>Meowjong<span class="badge" id="mB" hidden>In progress</span></b><span>Mahjong tile matching</span></div>
     <div class="go">›</div>
   </a>
+  <a class="game" href="match3.html">
+    <div class="ic" style="background:#fff3df;border:1px solid #d6c9b1"><svg width="44" height="44" viewBox="0 0 44 44"><g fill="#f064ab" stroke="#a9246a" stroke-width="1.4"><path transform="translate(1 4) scale(.7)" d="M10 17 C4 13 2 10 2.4 7.2 C2.8 4.2 5.8 2.8 8 3.6 C9.2 4 9.8 5 10 5.8 C10.2 5 10.8 4 12 3.6 C14.2 2.8 17.2 4.2 17.6 7.2 C18 10 16 13 10 17Z"/><path transform="translate(15 4) scale(.7)" d="M10 17 C4 13 2 10 2.4 7.2 C2.8 4.2 5.8 2.8 8 3.6 C9.2 4 9.8 5 10 5.8 C10.2 5 10.8 4 12 3.6 C14.2 2.8 17.2 4.2 17.6 7.2 C18 10 16 13 10 17Z"/><path transform="translate(29 4) scale(.7)" d="M10 17 C4 13 2 10 2.4 7.2 C2.8 4.2 5.8 2.8 8 3.6 C9.2 4 9.8 5 10 5.8 C10.2 5 10.8 4 12 3.6 C14.2 2.8 17.2 4.2 17.6 7.2 C18 10 16 13 10 17Z"/></g><g stroke-width="1.4"><circle cx="8" cy="30" r="5.5" fill="#3b8fe0" stroke="#1b5aa0"/><circle cx="22" cy="30" r="5.5" fill="#f7bf1e" stroke="#a87300"/><circle cx="36" cy="30" r="5.5" fill="#43b85f" stroke="#1f7a37"/></g></svg></div>
+    <div><b>Purrfect Match<span class="badge" id="m3B" hidden>In progress</span></b><span>Match-3 · 40 levels + Endless</span></div>
+    <div class="go">›</div>
+  </a>
   <div class="foot"><button id="theme"></button></div>
 </main>
 <script>
@@ -92,6 +97,7 @@
   const ch=get("chess-save-v1"); if (ch && !ch.over) document.getElementById("cB").hidden=false;
   const dd=get("dice-save-v1"); if (dd && !dd.over) document.getElementById("dB").hidden=false;
   const pp=get("prop-save-v1"); if (pp && !pp.over) document.getElementById("pB").hidden=false;
+  const m3=get("match3-save-v1"); if (m3 && m3.S && !m3.S.over && m3.S.turns>0) document.getElementById("m3B").hidden=false;
   const mj=get("mahjong-save-v1"); if (mj && !mj.over && mj.alive && mj.alive.some(a=>!a)) document.getElementById("mB").hidden=false;
   const tb=document.getElementById("theme");
   const lab=()=>tb.textContent=document.documentElement.dataset.theme==="dark"?"☀️ Light mode":"🌙 Dark mode";
