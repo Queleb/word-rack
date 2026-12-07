@@ -160,14 +160,7 @@ async function fetchText(url,ms){
   const t=setTimeout(()=>ctl&&ctl.abort(),ms);
   try{ const r=await fetch(url,ctl?{signal:ctl.signal}:{}); clearTimeout(t); return r.ok?await r.text():null; }catch(e){ clearTimeout(t); return null; }
 }
-// Everyday words (top 20,000 from film/TV subtitles): Hard only plays words a casual player would know.
-let COMMON=null;
-async function loadCommon(){
-  const txt=await fetchText("common-words.txt",10000); if (!txt) return;
-  const a=txt.split(/\r?\n/).filter(w=>/^[A-Z]{2,15}$/.test(w)); if (a.length>5000) COMMON=new Set(a);
-}
 async function loadDict(){
-  const commonP=loadCommon();
   let arr=null;
   for (const [url,ms] of [["enable1.txt",6000],[ENABLE_URL,12000]]){
     const txt=await fetchText(url,ms); if (!txt) continue;
@@ -178,7 +171,6 @@ async function loadDict(){
     const txt=await fetchText("words.txt",15000)||"";
     arr=txt.split("\n").map(w=>w.trim()).filter(Boolean);
   }
-  await commonP;
   WORDS = new Set(arr);
   TRIE = {};
   for (const w of arr){
@@ -443,17 +435,14 @@ function chooseMove(moves, rack, level){
     return pool[rnd(pool.length)];
   }
   if (level===2){
-    // Hard: a good casual player. Every word it makes (cross-words too) must be an everyday word,
-    // it rarely spots a 7-tile bingo, and it plays a strong move rather than the best one.
-    const bingoOk=Math.random()<0.2;
-    const known=m=>!COMMON||evaluate(S.board,m.tiles).words.every(w=>COMMON.has(w.word));
-    let pool=moves.slice(0,800).filter(m=>(bingoOk||m.tiles.length<7)&&known(m));
-    if (!pool.length) pool=moves.filter(m=>m.tiles.length<7);
+    // Hard: a strong club player. Any dictionary word is fine, but it almost never finds a 7-tile bingo
+    // (about 1 game in 12), and it aims from its best normal move, so most turns land around 15-40.
+    let pool=Math.random()<0.03?moves:moves.filter(m=>m.tiles.length<7);
     if (!pool.length) pool=moves;
     const top=pool[0].score;
-    if (Math.random()<0.15) return pool[0];
-    let pick=pool.filter(m=>m.score>=top*0.6 && m.score<=top*0.9);
-    if (!pick.length) pick=pool.slice(0,Math.min(3,pool.length));
+    if (Math.random()<0.3) return pool[0];
+    let pick=pool.filter(m=>m.score>=top*0.75);
+    if (!pick.length) pick=pool.slice(0,3);
     return pick[rnd(pick.length)];
   }
   // Expert: score + rack leave
